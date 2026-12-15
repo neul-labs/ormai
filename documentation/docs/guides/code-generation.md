@@ -360,58 +360,8 @@ class OrderDict(TypedDict):
 
 ## OpenAPI Schema Generation
 
-```python
-from ormai.codegen import OpenAPIGenerator
-
-generator = OpenAPIGenerator(
-    schema=schema,
-    policy=policy,
-    toolset=toolset,
-)
-
-openapi_spec = generator.generate()
-
-# Save to file
-with open("./openapi.json", "w") as f:
-    json.dump(openapi_spec, f, indent=2)
-```
-
-### Generated Spec
-
-```json
-{
-  "openapi": "3.0.3",
-  "info": {
-    "title": "OrmAI API",
-    "version": "1.0.0"
-  },
-  "paths": {
-    "/query": {
-      "post": {
-        "operationId": "query",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {"$ref": "#/components/schemas/QueryRequest"}
-            }
-          }
-        }
-      }
-    }
-  },
-  "components": {
-    "schemas": {
-      "OrderView": {
-        "type": "object",
-        "properties": {
-          "id": {"type": "integer"},
-          "status": {"type": "string", "enum": ["pending", "confirmed", "shipped"]}
-        }
-      }
-    }
-  }
-}
-```
+!!! note "Planned"
+    An OpenAPI generator is planned but not part of `ormai.codegen` yet. Today the module provides `CodeGenerator`, `ViewCodeGenerator` and `DomainToolGenerator`.
 
 ## Integration with Build
 

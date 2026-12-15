@@ -134,9 +134,9 @@ from ormai.core import AggregateRequest
 ```python
 AggregateRequest(
     model: str,
-    filters: list[FilterClause] = [],
-    aggregations: list[AggregationClause],
-    group_by: list[str] = [],
+    operation: str,                       # "count", "sum", "avg", "min", "max"
+    field: str | None = None,             # Required for sum, avg, min, max
+    where: list[FilterClause] | None = None,
 )
 ```
 
@@ -262,32 +262,18 @@ include = [
 
 ---
 
-## Aggregation Clauses
+## Aggregations
 
-### AggregationClause
-
-Represents an aggregation operation.
-
-```python
-from ormai.core import AggregationClause
-```
-
-```python
-AggregationClause(
-    function: str,       # "count", "sum", "avg", "min", "max"
-    field: str | None = None,  # Required for sum, avg, min, max
-    alias: str,          # Output field name
-)
-```
+There is no separate aggregation clause type: each `AggregateRequest` computes one `operation` over one `field`. Send one request per aggregate.
 
 ### Example
 
 ```python
-aggregations = [
-    AggregationClause(function="count", alias="total_orders"),
-    AggregationClause(function="sum", field="total", alias="revenue"),
-    AggregationClause(function="avg", field="total", alias="avg_order"),
-]
+from ormai.core import AggregateRequest
+
+total_orders = AggregateRequest(model="Order", operation="count")
+revenue = AggregateRequest(model="Order", operation="sum", field="total")
+avg_order = AggregateRequest(model="Order", operation="avg", field="total")
 ```
 
 ---
@@ -407,8 +393,8 @@ class OrmAIError(Exception):
 | `FieldNotAllowedError` | `FIELD_NOT_ALLOWED` | Field not allowed by policy |
 | `QueryBudgetExceededError` | `QUERY_BUDGET_EXCEEDED` | Query exceeds budget limits |
 | `TenantScopeRequiredError` | `TENANT_SCOPE_REQUIRED` | Multi-tenant model missing scope |
-| `WriteNotAllowedError` | `WRITE_NOT_ALLOWED` | Write operation not permitted |
-| `RecordNotFoundError` | `RECORD_NOT_FOUND` | Record does not exist |
+| `WriteDisabledError` | `WRITE_DISABLED` | Write operation not permitted |
+| `NotFoundError` | `NOT_FOUND` | Record does not exist (or is outside the caller's scope) |
 | `ValidationError` | `VALIDATION_ERROR` | Input validation failed |
 
 ### Example

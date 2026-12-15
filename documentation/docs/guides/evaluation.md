@@ -161,60 +161,39 @@ if result.violations:
 
 ### Custom Invariants
 
+An invariant is a function that takes the recorded call and its replay result and returns `True` when the invariant holds. Register it on an `EvalHarness`:
+
 ```python
-from ormai.eval import Invariant, InvariantResult
+from ormai.eval import EvalHarness, RecordedCall, ReplayResult
 
-class MaxRowsInvariant(Invariant):
-    name = "max_rows"
 
-    def __init__(self, max_rows: int):
-        self.max_rows = max_rows
+def max_rows(limit: int):
+    def check(call: RecordedCall, result: ReplayResult) -> bool:
+        if call.tool_name != "query":
+            return True
+        rows = (result.outputs or {}).get("data", [])
+        return len(rows) <= limit
 
-    def check(
-        self,
-        ctx: RunContext,
-        tool_name: str,
-        inputs: dict,
-        result: ToolResult,
-    ) -> InvariantResult:
-        if result.success and len(result.data.get("rows", [])) > self.max_rows:
-            return InvariantResult(
-                passed=False,
-                message=f"Returned {len(result.data['rows'])} rows, max is {self.max_rows}",
-            )
-        return InvariantResult(passed=True)
+    return check
 
-# Use custom invariant
-result = await harness.run(
-    ctx,
-    tool="query",
-    kwargs={"model": "Order"},
-    invariants=[MaxRowsInvariant(max_rows=50)],
-)
+
+harness = EvalHarness()
+harness.add_invariant("max_50_rows", max_rows(50))
 ```
 
 ### Invariant for All Calls
 
+Invariants run on every replayed call, so a check that must hold everywhere is just a function that does not filter by tool:
+
 ```python
-class NoSensitiveDataInvariant(Invariant):
-    name = "no_sensitive_data"
-    sensitive_fields = ["ssn", "password", "secret"]
+SENSITIVE = {"password", "ssn", "credit_card"}
 
-    def check(self, ctx, tool_name, inputs, result) -> InvariantResult:
-        if not result.success:
-            return InvariantResult(passed=True)
 
-        rows = result.data.get("rows", [result.data])
+def no_sensitive_fields(call: RecordedCall, result: ReplayResult) -> bool:
+    return not any(name in str(result.outputs) for name in SENSITIVE)
 
-        for row in rows:
-            for field in self.sensitive_fields:
-                if field in row and row[field] not in [None, "[REDACTED]", "***"]:
-                    return InvariantResult(
-                        passed=False,
-                        message=f"Sensitive field '{field}' exposed in response",
-                    )
 
-        return InvariantResult(passed=True)
+harness.add_invariant("no_sensitive_fields", no_sensitive_fields)
 ```
 
 ## Eval Harness
@@ -294,51 +273,8 @@ results = await harness.run_suite([
 
 ## Performance Benchmarking
 
-```python
-from ormai.eval import Benchmark
-
-benchmark = Benchmark(toolset)
-
-# Benchmark a query
-stats = await benchmark.run(
-    tool="query",
-    kwargs={"model": "Order", "limit": 100},
-    iterations=100,
-)
-
-print(f"Mean: {stats.mean_ms:.2f}ms")
-print(f"P50: {stats.p50_ms:.2f}ms")
-print(f"P95: {stats.p95_ms:.2f}ms")
-print(f"P99: {stats.p99_ms:.2f}ms")
-print(f"Min: {stats.min_ms:.2f}ms")
-print(f"Max: {stats.max_ms:.2f}ms")
-```
-
-### Comparative Benchmarks
-
-```python
-# Compare different configurations
-results = await benchmark.compare([
-    {
-        "name": "limit_10",
-        "tool": "query",
-        "kwargs": {"model": "Order", "limit": 10},
-    },
-    {
-        "name": "limit_100",
-        "tool": "query",
-        "kwargs": {"model": "Order", "limit": 100},
-    },
-    {
-        "name": "limit_1000",
-        "tool": "query",
-        "kwargs": {"model": "Order", "limit": 1000},
-    },
-])
-
-for name, stats in results.items():
-    print(f"{name}: {stats.mean_ms:.2f}ms mean")
-```
+!!! note "Planned"
+    A `Benchmark` helper is planned but not part of `ormai.eval` yet.
 
 ## Integration with pytest
 

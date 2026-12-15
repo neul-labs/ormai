@@ -74,9 +74,10 @@ ModelPolicy(
     },
     scoping={"tenant_id": "principal.tenant_id"},
     write_policy=WritePolicy(
-        create=WriteAction.Allow,
-        update=WriteAction.Allow,
-        delete=WriteAction.Deny,
+        enabled=True,
+        allow_create=True,
+        allow_update=True,
+        allow_delete=False,
     ),
 )
 ```
@@ -208,59 +209,55 @@ RowPolicy(
 Policy for write operations.
 
 ```python
-from ormai.policy import WritePolicy, WriteAction
+from ormai.policy import WritePolicy
 ```
 
 ### Constructor
 
 ```python
 WritePolicy(
-    create: WriteAction = WriteAction.Deny,
-    update: WriteAction = WriteAction.Deny,
-    delete: WriteAction = WriteAction.Deny,
-    immutable_fields: list[str] = [],
-    required_fields: list[str] = [],
-    auto_set: dict[str, str] = {},
+    enabled: bool = False,
+    allow_create: bool = False,
+    allow_update: bool = False,
+    allow_delete: bool = False,
+    allow_bulk: bool = False,
+    require_primary_key: bool = True,
+    soft_delete: bool = True,
+    max_affected_rows: int = 1,
+    require_reason: bool = True,
+    require_approval: bool = False,
+    readonly_fields: list[str] = [],
 )
-```
-
-### WriteAction Enum
-
-```python
-class WriteAction(Enum):
-    Allow = "allow"
-    Deny = "deny"
-    RequireApproval = "require_approval"
 ```
 
 ### Parameters
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `create` | `WriteAction` | Create permission |
-| `update` | `WriteAction` | Update permission |
-| `delete` | `WriteAction` | Delete permission |
-| `immutable_fields` | `list[str]` | Fields that cannot be updated |
-| `required_fields` | `list[str]` | Required fields for create |
-| `auto_set` | `dict[str, str]` | Auto-populated fields |
+| `enabled` | `bool` | Whether writes are enabled at all |
+| `allow_create` | `bool` | Allow create operations |
+| `allow_update` | `bool` | Allow update operations |
+| `allow_delete` | `bool` | Allow delete operations |
+| `allow_bulk` | `bool` | Allow bulk operations |
+| `require_primary_key` | `bool` | Updates and deletes must name a primary key |
+| `soft_delete` | `bool` | Deletes are soft deletes by default |
+| `max_affected_rows` | `int` | Maximum rows one operation may change (1-1000) |
+| `require_reason` | `bool` | A reason must be given for every write |
+| `require_approval` | `bool` | Writes need human approval |
+| `readonly_fields` | `list[str]` | Fields that cannot be written to |
 
 ### Example
 
 ```python
 WritePolicy(
-    create=WriteAction.Allow,
-    update=WriteAction.Allow,
-    delete=WriteAction.RequireApproval,
-    immutable_fields=["id", "created_at", "tenant_id"],
-    required_fields=["name", "status"],
-    auto_set={
-        "tenant_id": "principal.tenant_id",
-        "created_by": "principal.user_id",
-    },
+    enabled=True,
+    allow_create=True,
+    allow_update=True,
+    allow_delete=True,
+    require_approval=True,
+    readonly_fields=["id", "created_at", "tenant_id"],
 )
 ```
-
----
 
 ## Budget
 

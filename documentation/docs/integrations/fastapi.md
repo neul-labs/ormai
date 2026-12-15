@@ -57,7 +57,7 @@ SessionLocal = sessionmaker(bind=engine)
 ### Policy (policy.py)
 
 ```python
-from ormai.policy import Policy, ModelPolicy, FieldPolicy, FieldAction, WritePolicy, WriteAction
+from ormai.policy import Policy, ModelPolicy, FieldPolicy, FieldAction, WritePolicy
 
 policy = Policy(
     models={
@@ -82,9 +82,10 @@ policy = Policy(
             },
             scoping={"tenant_id": "principal.tenant_id"},
             write_policy=WritePolicy(
-                create=WriteAction.Allow,
-                update=WriteAction.Allow,
-                delete=WriteAction.Deny,
+                enabled=True,
+                allow_create=True,
+                allow_update=True,
+                allow_delete=False,
             ),
         ),
     },
