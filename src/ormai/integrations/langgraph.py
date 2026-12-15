@@ -7,18 +7,18 @@ Provides tools compatible with LangGraph and LangChain.
 from collections.abc import Callable
 from typing import Any
 
+from pydantic import BaseModel, Field, create_model
+
 from ormai.core.context import Principal, RunContext
 from ormai.tools.registry import ToolRegistry
 
 try:
-    from langchain_core.tools import BaseTool, StructuredTool
-    from pydantic import BaseModel, Field, create_model
+    from langchain_core.tools import StructuredTool
 
     HAS_LANGCHAIN = True
 except ImportError:
     HAS_LANGCHAIN = False
-    BaseTool = object  # type: ignore
-    StructuredTool = None  # type: ignore
+    StructuredTool = None  # type: ignore[assignment]
 
 
 def ormai_to_langchain_tool(
@@ -40,7 +40,7 @@ def ormai_to_langchain_tool(
     if not HAS_LANGCHAIN:
         raise ImportError("LangChain is not installed. Install with: pip install langchain-core")
 
-    schema = tool.get_schema()
+    schema = tool.get_json_schema()
 
     # Build Pydantic model for input validation
     input_schema = _schema_to_pydantic(schema["parameters"])
@@ -50,13 +50,16 @@ def ormai_to_langchain_tool(
         # Get context
         if get_context:
             ctx = get_context()
-        elif context:
+        elif context is not None:
             ctx = context
         else:
-            ctx = RunContext(principal=Principal(tenant_id="default", user_id="anonymous"))
+            ctx = RunContext(
+    principal=Principal(tenant_id="default", user_id="anonymous"),
+    db=None,
+)
 
         # Execute tool
-        result = await tool.execute(kwargs, ctx)
+        result = await tool.run(kwargs, ctx)
         return result.model_dump()
 
     return StructuredTool.from_function(
@@ -88,7 +91,7 @@ def ormai_toolset_to_langchain(
         raise ImportError("LangChain is not installed. Install with: pip install langchain-core")
 
     tools = []
-    for tool in toolset.tools.values():
+    for tool in toolset.all():
         lc_tool = ormai_to_langchain_tool(tool, get_context, context)
         tools.append(lc_tool)
 
@@ -97,8 +100,6 @@ def ormai_toolset_to_langchain(
 
 def _schema_to_pydantic(schema: dict[str, Any]) -> type[BaseModel]:
     """Convert a JSON schema to a Pydantic model."""
-    if not HAS_LANGCHAIN:
-        raise ImportError("LangChain/Pydantic is required")
 
     properties = schema.get("properties", {})
     required = set(schema.get("required", []))

@@ -59,6 +59,9 @@ sqlmodel = [
 mcp = [
     "mcp>=1.28.1",
 ]
+langgraph = [
+    "langchain-core",
+]
 benchmark = [
     "datasets>=5.0.0",
     "rich>=13.0.0",

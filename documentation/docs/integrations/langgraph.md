@@ -1,74 +1,98 @@
 # LangGraph Integration
 
-This guide covers integrating OrmAI with LangGraph for building sophisticated AI agents with database access.
+This guide covers integrating OrmAI with LangGraph to build stateful AI agents that can interact with databases through OrmAI tools.
 
 ## Overview
 
-LangGraph enables building stateful, multi-step AI agents. OrmAI provides safe database tools that these agents can use.
+[LangGraph](https://langchain-ai.github.io/langgraph/) enables developers to build stateful, multi-step AI agents. OrmAI provides database tools that can be exposed to LangGraph through its LangChain integration.
+
+The integration supports:
+
+- Converting OrmAI tools into LangChain-compatible tools.
+- Using OrmAI tools with LangGraph's `ToolNode`.
+- Passing request-specific user and tenant context.
+- Restricting which tools are available to individual agents.
 
 ## Installation
 
+Install OrmAI with the LangGraph integration:
+
 ```bash
-pip install ormai langgraph langchain-anthropic
+pip install "ormai[langgraph]" langgraph langchain-anthropic
 ```
 
 ## Basic Integration
 
 ### Setup
 
+First, create an OrmAI toolset using one of the supported database integrations.
+
 ```python
-from langgraph.graph import StateGraph, END
-from langgraph.prebuilt import ToolNode
-from langchain_anthropic import ChatAnthropic
-from langchain_core.messages import HumanMessage, AIMessage
-
 from ormai.quickstart import mount_sqlalchemy
-from ormai.core import Principal, RunContext
-from ormai.integrations.langgraph import create_langgraph_tools
+from ormai.integrations.langgraph import create_ormai_toolkit
 
-# Setup OrmAI
-toolset = mount_sqlalchemy(engine=engine, base=Base, policy=policy)
+# Create your OrmAI toolset
+toolset = mount_sqlalchemy(
+    engine=engine,
+    base=Base,
+    policy=policy,
+)
 
-# Create LangGraph-compatible tools
-tools = create_langgraph_tools(toolset)
-
-# Setup LLM
-llm = ChatAnthropic(model="claude-sonnet-4-20250514").bind_tools(tools)
+# Convert OrmAI tools into LangChain-compatible tools
+toolkit = create_ormai_toolkit(toolset)
+tools = toolkit.get_tools()
 ```
 
-### Create Agent Graph
+### Create an Agent Graph
+
+LangGraph's `ToolNode` executes the tools supplied to it. The following example creates a basic agent that can call OrmAI tools.
 
 ```python
-from typing import TypedDict, Annotated, Sequence
-from langchain_core.messages import BaseMessage
 import operator
+from typing import Annotated, Sequence, TypedDict
+
+from langgraph.graph import StateGraph, END
+from langgraph.prebuilt import ToolNode
+from langchain_core.messages import BaseMessage
+
+from ormai.integrations.langgraph import create_ormai_toolkit
+
+# Create LangChain-compatible tools
+toolkit = create_ormai_toolkit(toolset)
+tools = toolkit.get_tools()
+
+# Bind tools to your language model
+llm = ChatAnthropic(
+    model="claude-sonnet-4-20250514"
+).bind_tools(tools)
+
 
 class AgentState(TypedDict):
     messages: Annotated[Sequence[BaseMessage], operator.add]
-    context: RunContext
+
 
 def should_continue(state: AgentState) -> str:
-    messages = state["messages"]
-    last_message = messages[-1]
+    last_message = state["messages"][-1]
 
     if last_message.tool_calls:
         return "tools"
+
     return END
 
+
 async def call_model(state: AgentState):
-    messages = state["messages"]
-    response = await llm.ainvoke(messages)
+    response = await llm.ainvoke(state["messages"])
     return {"messages": [response]}
 
-# Create tool node with context
-tool_node = ToolNode(tools)
 
-# Build graph
+# Build the graph
 workflow = StateGraph(AgentState)
+
 workflow.add_node("agent", call_model)
-workflow.add_node("tools", tool_node)
+workflow.add_node("tools", ToolNode(tools))
 
 workflow.set_entry_point("agent")
+
 workflow.add_conditional_edges(
     "agent",
     should_continue,
@@ -77,192 +101,271 @@ workflow.add_conditional_edges(
         END: END,
     },
 )
+
 workflow.add_edge("tools", "agent")
 
 agent = workflow.compile()
 ```
 
-### Run Agent
+### Run the Agent
 
 ```python
-async def run_agent(query: str, tenant_id: str, user_id: str):
-    ctx = RunContext(
-        principal=Principal(tenant_id=tenant_id, user_id=user_id),
-        db=session,
-    )
+from langchain_core.messages import HumanMessage
 
+
+async def run_agent(query: str):
     result = await agent.ainvoke({
         "messages": [HumanMessage(content=query)],
-        "context": ctx,
     })
 
     return result["messages"][-1].content
 
-# Example
+
 response = await run_agent(
-    "What are my pending orders and their total value?",
-    tenant_id="acme-corp",
-    user_id="user-123",
+    "What are my pending orders and their total value?"
 )
+
 print(response)
 ```
+
+The example above demonstrates the graph structure. For applications that enforce tenant-specific access or user permissions, pass the appropriate `RunContext` to the integration as described in the Context Management section.
 
 ## Tool Conversion
 
 ### Automatic Conversion
 
-```python
-from ormai.integrations.langgraph import create_langgraph_tools
+Use `create_ormai_toolkit()` to convert all registered OrmAI tools into LangChain-compatible tools.
 
-# Convert all OrmAI tools to LangGraph format
-tools = create_langgraph_tools(
-    toolset,
-    include=["query", "get", "aggregate"],  # Optional: filter tools
-)
+```python
+from ormai.integrations.langgraph import create_ormai_toolkit
+
+toolkit = create_ormai_toolkit(toolset)
+tools = toolkit.get_tools()
 ```
 
+### Selecting Specific Tools
+
+The toolkit converts the tools registered in a `ToolRegistry`. To expose only selected tools, create a separate registry containing the tools you want to make available.
+
+```python
+from ormai.tools.registry import ToolRegistry
+from ormai.integrations.langgraph import create_ormai_toolkit
+
+filtered_toolset = ToolRegistry()
+
+for name in ["query", "get", "aggregate"]:
+    tool = toolset.get(name)
+
+    if tool:
+        filtered_toolset.register(tool)
+
+toolkit = create_ormai_toolkit(filtered_toolset)
+tools = toolkit.get_tools()
+```
+
+This allows you to control which database operations are available to an agent.
+
 ### Manual Tool Definition
+
+You can also define custom LangChain tools when you need functionality outside the registered OrmAI tools.
 
 ```python
 from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 
-class QueryInput(BaseModel):
-    model: str = Field(description="The database model to query")
-    filters: list[dict] = Field(default=[], description="Filter conditions")
-    limit: int = Field(default=10, description="Maximum results")
 
-async def query_database(
-    model: str,
-    filters: list[dict] = [],
-    limit: int = 10,
-) -> dict:
-    ctx = get_current_context()  # Your context management
-    result = await toolset.query(
-        ctx,
-        model=model,
-        filters=filters,
-        limit=limit,
+class QueryInput(BaseModel):
+    model: str = Field(
+        description="The database model to query"
     )
-    return result.data
+    limit: int = Field(
+        default=10,
+        description="Maximum number of results",
+    )
+
+
+async def query_database(model: str, limit: int = 10):
+    # Implement your database query here.
+    return {
+        "model": model,
+        "limit": limit,
+    }
+
 
 query_tool = StructuredTool.from_function(
-    func=query_database,
+    coroutine=query_database,
     name="query_database",
     description="Query records from the database",
     args_schema=QueryInput,
 )
 ```
 
+This example defines an independent LangChain tool. It does not automatically inherit OrmAI's policies or authorization checks. Use OrmAI's registered tools when those controls are required.
+
 ## Context Management
 
+OrmAI tools may require a `RunContext` containing the current principal, database session, and other request-specific information.
+
+The LangGraph integration accepts a `get_context` callback. This makes it possible to provide the appropriate context whenever a tool is executed.
+
 ### Thread-Safe Context
+
+Use Python's `ContextVar` to maintain request-specific context without sharing one user's context with another request.
 
 ```python
 from contextvars import ContextVar
 
-_current_context: ContextVar[RunContext] = ContextVar("ormai_context")
+from ormai.core import Principal, RunContext
 
-def set_context(ctx: RunContext):
-    _current_context.set(ctx)
 
-def get_context() -> RunContext:
+_current_context: ContextVar[RunContext] = ContextVar(
+    "ormai_context"
+)
+
+
+def get_current_context() -> RunContext:
     return _current_context.get()
-
-# In your tool implementations
-async def query_tool_impl(**kwargs):
-    ctx = get_context()
-    return await toolset.query(ctx, **kwargs)
 ```
 
-### State-Based Context
+Create the toolkit with the context callback:
 
 ```python
-class AgentState(TypedDict):
-    messages: Annotated[Sequence[BaseMessage], operator.add]
-    tenant_id: str
-    user_id: str
-    db_session: Any
+from ormai.integrations.langgraph import create_ormai_toolkit
 
-async def tool_node_with_context(state: AgentState):
+toolkit = create_ormai_toolkit(
+    toolset,
+    get_context=get_current_context,
+)
+
+tools = toolkit.get_tools()
+```
+
+When running the graph, set the context before invoking the agent and reset it afterward.
+
+```python
+async def run_agent(
+    query: str,
+    tenant_id: str,
+    user_id: str,
+    session,
+):
     ctx = RunContext(
         principal=Principal(
-            tenant_id=state["tenant_id"],
-            user_id=state["user_id"],
+            tenant_id=tenant_id,
+            user_id=user_id,
         ),
-        db=state["db_session"],
+        db=session,
     )
 
-    # Process tool calls with context
-    messages = state["messages"]
-    last_message = messages[-1]
+    token = _current_context.set(ctx)
 
-    results = []
-    for tool_call in last_message.tool_calls:
-        result = await execute_tool(tool_call, ctx)
-        results.append(result)
+    try:
+        result = await agent.ainvoke({
+            "messages": [HumanMessage(content=query)],
+        })
 
-    return {"messages": results}
+        return result["messages"][-1].content
+
+    finally:
+        _current_context.reset(token)
 ```
+
+The database session must be valid for the duration of the graph execution. Manage its lifecycle using your application's normal database session management.
 
 ## Multi-Agent Setup
 
+Different agents can receive different sets of tools. This is useful when separating read-only database access from operations that modify records.
+
 ### Specialized Agents
 
+Create a separate `ToolRegistry` for each agent.
+
 ```python
+from ormai.tools.registry import ToolRegistry
+from ormai.integrations.langgraph import create_ormai_toolkit
+
 # Query agent - read-only access
-query_tools = create_langgraph_tools(
-    toolset,
-    include=["describe_schema", "query", "get", "aggregate"],
-)
+query_toolset = ToolRegistry()
+
+for name in ["describe_schema", "query", "get", "aggregate"]:
+    tool = toolset.get(name)
+
+    if tool:
+        query_toolset.register(tool)
+
+query_tools = create_ormai_toolkit(
+    query_toolset,
+    get_context=get_current_context,
+).get_tools()
+
 query_agent = create_agent(query_tools)
 
-# Admin agent - full access
-admin_tools = create_langgraph_tools(
-    toolset,
-    include=["query", "get", "create", "update", "delete"],
-)
-admin_agent = create_agent(admin_tools)
 
-# Router
+# Admin agent - write access
+admin_toolset = ToolRegistry()
+
+for name in ["query", "get", "create", "update", "delete"]:
+    tool = toolset.get(name)
+
+    if tool:
+        admin_toolset.register(tool)
+
+admin_tools = create_ormai_toolkit(
+    admin_toolset,
+    get_context=get_current_context,
+).get_tools()
+
+admin_agent = create_agent(admin_tools)
+```
+
+Here, `create_agent` represents your application's agent-construction function. It should bind the supplied tools to the appropriate language model and return a compiled agent.
+
+The example assumes the named tools are registered in your toolset. Adjust the names to match the tools provided by your database integration.
+
+### Routing Between Agents
+
+A router can direct requests to the appropriate agent.
+
+```python
 def route_to_agent(state):
     if requires_write(state["messages"]):
         return "admin"
+
     return "query"
-
-workflow = StateGraph(AgentState)
-workflow.add_node("query_agent", query_agent)
-workflow.add_node("admin_agent", admin_agent)
-workflow.add_conditional_edges(
-    "router",
-    route_to_agent,
-)
 ```
 
-### Supervisor Pattern
+`requires_write()` is application-specific logic. It should determine whether a request requires a database modification.
 
-```python
-from langgraph.prebuilt import create_supervisor
+Use this routing function in a LangGraph workflow after defining the corresponding router node and graph edges.
 
-# Create supervisor that delegates to specialized agents
-supervisor = create_supervisor(
-    agents=["data_analyst", "data_modifier"],
-    system_prompt="""You are a supervisor managing database agents.
-    - Use data_analyst for queries and analysis
-    - Use data_modifier for creating/updating records
-    """,
-)
-```
+## Supervisor Pattern
+
+For more complex applications, a supervisor can coordinate multiple specialized agents.
+
+A typical arrangement includes:
+
+- A data analyst agent for read-only queries and analysis.
+- A data modifier agent for authorized database changes.
+- A supervisor that delegates tasks to the appropriate agent.
+
+Each agent should receive only the tools required for its responsibilities. The supervisor should coordinate the agents rather than bypassing their access restrictions.
 
 ## Streaming
 
-### Stream Tool Results
+LangGraph supports streaming graph execution and tool events.
 
 ```python
-async def stream_agent(query: str, ctx: RunContext):
+from langchain_core.messages import HumanMessage
+
+
+async def stream_agent(query: str):
     async for event in agent.astream_events(
-        {"messages": [HumanMessage(content=query)], "context": ctx},
-        version="v1",
+        {
+            "messages": [
+                HumanMessage(content=query)
+            ],
+        },
+        version="v2",
     ):
         if event["event"] == "on_tool_end":
             yield {
@@ -270,6 +373,7 @@ async def stream_agent(query: str, ctx: RunContext):
                 "tool": event["name"],
                 "data": event["data"]["output"],
             }
+
         elif event["event"] == "on_chat_model_stream":
             yield {
                 "type": "token",
@@ -277,139 +381,84 @@ async def stream_agent(query: str, ctx: RunContext):
             }
 ```
 
+For applications that use request-specific OrmAI context, invoke the streaming function while the appropriate context is set.
+
 ## Error Handling
 
-### Graceful Degradation
+The OrmAI integration executes tools through the OrmAI tool interface. Tool execution results are returned as serialized `ToolResult` objects.
+
+Handle unsuccessful tool results in your application rather than assuming every tool call succeeds.
+
+For example:
 
 ```python
-from ormai.core import OrmAIError
+result = await tool.ainvoke({
+    "model": "Order",
+})
 
-async def safe_tool_execution(tool_call, ctx):
-    try:
-        return await execute_tool(tool_call, ctx)
-    except OrmAIError as e:
-        return ToolMessage(
-            content=f"Database error: {e.message}",
-            tool_call_id=tool_call["id"],
-            status="error",
-        )
-
-class RobustToolNode:
-    def __init__(self, tools):
-        self.tools = {t.name: t for t in tools}
-
-    async def __call__(self, state: AgentState):
-        ctx = build_context(state)
-        last_message = state["messages"][-1]
-
-        results = []
-        for tool_call in last_message.tool_calls:
-            result = await safe_tool_execution(tool_call, ctx)
-            results.append(result)
-
-        return {"messages": results}
+if not result["success"]:
+    error = result["error"]
+    print(f"Tool execution failed: {error}")
+else:
+    data = result["data"]
+    print(data)
 ```
+
+You can also configure LangGraph's `ToolNode` error-handling behavior to determine how tool errors are returned to the agent.
 
 ## Memory and Persistence
 
-### Checkpointing
+LangGraph supports checkpointing to persist graph state between executions.
+
+For example, you can use SQLite checkpointing:
+
+```bash
+pip install langgraph-checkpoint-sqlite
+```
 
 ```python
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-# Persist agent state
+# Create a SQLite checkpointer
 memory = SqliteSaver.from_conn_string(":memory:")
 
-agent = workflow.compile(checkpointer=memory)
+# Compile the graph with checkpointing
+agent = workflow.compile(
+    checkpointer=memory
+)
 
-# Resume from checkpoint
-config = {"configurable": {"thread_id": "user-session-123"}}
+# Use a thread ID to identify the conversation
+config = {
+    "configurable": {
+        "thread_id": "user-session-123"
+    }
+}
+
 result = await agent.ainvoke(
-    {"messages": [HumanMessage(content="Show my orders")]},
+    {
+        "messages": [
+            HumanMessage(content="Show my orders")
+        ],
+    },
     config=config,
 )
 ```
 
-## Complete Example
+For persistent storage, use an appropriate SQLite database path instead of `:memory:` and manage the checkpointer's lifecycle according to the LangGraph documentation.
 
-```python
-from langgraph.graph import StateGraph, END
-from langgraph.prebuilt import ToolNode
-from langchain_anthropic import ChatAnthropic
-from langchain_core.messages import HumanMessage, SystemMessage
-
-from ormai.quickstart import mount_sqlalchemy
-from ormai.core import Principal, RunContext
-from ormai.integrations.langgraph import create_langgraph_tools
-
-# Setup
-engine = create_engine("postgresql://localhost/mydb")
-toolset = mount_sqlalchemy(engine, Base, policy)
-tools = create_langgraph_tools(toolset)
-llm = ChatAnthropic(model="claude-sonnet-4-20250514").bind_tools(tools)
-
-# System prompt
-SYSTEM_PROMPT = """You are a helpful assistant with access to a database.
-You can query orders, users, and products. Always respect user permissions.
-When showing data, format it clearly. Ask for clarification if needed."""
-
-class AgentState(TypedDict):
-    messages: Annotated[Sequence[BaseMessage], operator.add]
-    principal: Principal
-
-async def agent_node(state: AgentState):
-    messages = [SystemMessage(content=SYSTEM_PROMPT)] + list(state["messages"])
-    response = await llm.ainvoke(messages)
-    return {"messages": [response]}
-
-def should_continue(state):
-    if state["messages"][-1].tool_calls:
-        return "tools"
-    return END
-
-# Build
-workflow = StateGraph(AgentState)
-workflow.add_node("agent", agent_node)
-workflow.add_node("tools", ToolNode(tools))
-workflow.set_entry_point("agent")
-workflow.add_conditional_edges("agent", should_continue)
-workflow.add_edge("tools", "agent")
-
-agent = workflow.compile()
-
-# Run
-async def chat(user_input: str, tenant_id: str, user_id: str):
-    principal = Principal(tenant_id=tenant_id, user_id=user_id)
-
-    result = await agent.ainvoke({
-        "messages": [HumanMessage(content=user_input)],
-        "principal": principal,
-    })
-
-    return result["messages"][-1].content
-
-# Usage
-response = await chat(
-    "What's the total revenue from completed orders this month?",
-    tenant_id="acme-corp",
-    user_id="analyst-1",
-)
-```
+Checkpointing persists graph state. It does not replace OrmAI's authorization checks or database session management.
 
 ## Best Practices
 
-1. **Limit tool access** - Only expose needed tools to each agent
-
-2. **Use read-only by default** - Give write access only when necessary
-
-3. **Handle errors gracefully** - Don't let database errors crash agents
-
-4. **Log everything** - Use audit middleware for visibility
-
-5. **Test with invariants** - Use eval harness for agent testing
+1. **Limit tool access** - Give each agent only the tools it needs.
+2. **Use read-only access by default** - Expose write operations only when required and authorized.
+3. **Pass request-specific context** - Use the appropriate `RunContext` for every execution.
+4. **Handle tool errors** - Check tool results and provide meaningful feedback to the agent.
+5. **Manage database sessions** - Keep sessions valid throughout tool execution and close them appropriately.
+6. **Test agent behavior** - Test tool permissions, error handling, and database access independently.
 
 ## Next Steps
 
-- [FastAPI Integration](fastapi.md) - HTTP API for agents
-- [Custom Tools](../guides/custom-tools.md) - Build domain-specific tools
-- [Evaluation](../guides/evaluation.md) - Test agent behavior
+- [FastAPI Integration](fastapi.md) - Build HTTP APIs for agents.
+- [Custom Tools](../guides/custom-tools.md) - Build domain-specific tools.
+- [Evaluation](../guides/evaluation.md) - Test agent behavior.
