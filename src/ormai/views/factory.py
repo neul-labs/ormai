@@ -92,13 +92,15 @@ class ViewFactory:
 
         for field_name, field_meta in model_meta.fields.items():
             # Check if field is allowed by policy
-            if model_policy:
-                field_policy = model_policy.get_field_policy(field_name)
-                if field_policy.action == FieldAction.DENY:
-                    continue
+            field_policy = model_policy.get_field_policy(field_name) if model_policy else None
+            if field_policy and field_policy.action == FieldAction.DENY:
+                continue
 
-            # Get Python type
-            python_type = self._get_python_type(field_meta)
+            # Masked and hashed fields are redacted to strings
+            if field_policy and field_policy.action in (FieldAction.MASK, FieldAction.HASH):
+                python_type: Any = str
+            else:
+                python_type = self._get_python_type(field_meta)
 
             # Make nullable fields Optional
             if field_meta.nullable:
