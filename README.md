@@ -46,9 +46,9 @@ OrmAI solves these at the ORM layer — not the prompt layer.
 
 ```bash
 # With your ORM of choice
-pip install ormai[sqlalchemy]
+pip install "ormai[sqlalchemy]"
 # or
-pip install ormai[prisma]
+pip install "ormai[sqlmodel]"
 ```
 
 ```python
@@ -167,14 +167,14 @@ OrmAI sits between your agent and your ORM. It compiles agent requests into type
 ### Python
 
 ```bash
-pip install ormai[sqlalchemy]
-pip install ormai[tortoise]
-pip install ormai[peewee]
-pip install ormai[django]
-pip install ormai[sqlmodel]
+pip install "ormai[sqlalchemy]"
+pip install "ormai[tortoise]"
+pip install "ormai[peewee]"
+pip install "ormai[django]"
+pip install "ormai[sqlmodel]"
 
 # Or all adapters
-pip install ormai[all]
+pip install "ormai[all]"
 ```
 
 ### TypeScript / Node.js
@@ -287,7 +287,7 @@ We benchmarked against the [Spider dataset](https://yale-lily.github.io/spider) 
 
 ```bash
 # Try it yourself
-pip install ormai[benchmark]
+pip install "ormai[benchmark]"
 python examples/spider_demo.py run --limit 20
 ```
 
