@@ -239,15 +239,10 @@ class GetTool(Tool[GetInput, GetResult]):
 
         # Check include depth limit
         if request.include:
-            budget = self.policy.get_budget(input.model)
-            if len(request.include) > budget.max_includes_depth:
-                from ormai.core.errors import QueryBudgetExceededError
+            from ormai.policy.budgets import BudgetEnforcer
 
-                raise QueryBudgetExceededError(
-                    budget_type="max_includes_depth",
-                    limit=budget.max_includes_depth,
-                    requested=len(request.include),
-                )
+            budget = self.policy.get_budget(input.model)
+            BudgetEnforcer(budget).check_include_limit(request.include)
 
         compiled = self.adapter.compile_get(request, ctx, self.policy, self.schema)
         return await self.adapter.execute_get(compiled, ctx)

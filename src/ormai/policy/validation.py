@@ -21,6 +21,7 @@ from ormai.core.errors import (
     TenantScopeRequiredError,
 )
 from ormai.core.types import SchemaMetadata
+from ormai.policy.budgets import BudgetEnforcer
 from ormai.policy.models import Budget, ModelPolicy, Policy, RowPolicy
 
 if TYPE_CHECKING:
@@ -112,12 +113,7 @@ class PolicyValidator:
         budget: Budget,
     ) -> None:
         """Validate relation includes."""
-        if len(includes) > budget.max_includes_depth:
-            raise QueryBudgetExceededError(
-                budget_type="includes_count",
-                limit=budget.max_includes_depth,
-                requested=len(includes),
-            )
+        BudgetEnforcer(budget).check_include_limit(includes)
 
         schema_model = self._schema.get_model(model)
         available_relations = list(schema_model.relations.keys()) if schema_model else []
@@ -213,12 +209,7 @@ class PolicyValidator:
             )
 
         # Check include depth
-        if request.include and len(request.include) > budget.max_includes_depth:
-            raise QueryBudgetExceededError(
-                budget_type="includes_depth",
-                limit=budget.max_includes_depth,
-                requested=len(request.include),
-            )
+        BudgetEnforcer(budget).check_include_limit(request.include)
 
     def validate_query_breadth(
         self,

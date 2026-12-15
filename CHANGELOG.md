@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Budget enforcement** — Unified `Budget.max_includes_depth` checks under `BudgetEnforcer.check_include_limit` so `QueryBudgetExceededError` consistently reports `budget_type="max_includes_depth"` across `BudgetEnforcer`, `PolicyValidator`, and `GetTool`.
+
 ## [0.2.1] - 2026-05-09
 
 ### Fixed

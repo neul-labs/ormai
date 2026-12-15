@@ -134,14 +134,18 @@ class BudgetEnforcer:
                 requested=len(request.select),
             )
 
-    def _check_include_limit(self, request: QueryRequest) -> None:
+    def check_include_limit(self, includes: list[IncludeClause] | None) -> None:
         """Check if includes exceed depth limit."""
-        if request.include and len(request.include) > self.budget.max_includes_depth:
+        if includes and len(includes) > self.budget.max_includes_depth:
             raise QueryBudgetExceededError(
                 budget_type="max_includes_depth",
                 limit=self.budget.max_includes_depth,
-                requested=len(request.include),
+                requested=len(includes),
             )
+
+    def _check_include_limit(self, request: QueryRequest) -> None:
+        """Check if includes exceed depth limit."""
+        self.check_include_limit(request.include)
 
     def _check_complexity(self, request: QueryRequest) -> None:
         """Check if query complexity exceeds limit."""
