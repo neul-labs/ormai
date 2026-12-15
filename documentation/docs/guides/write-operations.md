@@ -16,15 +16,16 @@ Write operations in OrmAI are:
 ### Basic Write Policy
 
 ```python
-from ormai.policy import ModelPolicy, WritePolicy, WriteAction
+from ormai.policy import ModelPolicy, WritePolicy
 
 ModelPolicy(
     allowed=True,
     fields={...},
     write_policy=WritePolicy(
-        create=WriteAction.Allow,
-        update=WriteAction.Allow,
-        delete=WriteAction.Deny,  # Keep delete disabled
+        enabled=True,
+        allow_create=True,
+        allow_update=True,
+        allow_delete=False,  # Keep delete disabled
     ),
 )
 ```
@@ -63,7 +64,8 @@ Automatically populate fields:
 
 ```python
 WritePolicy(
-    create=WriteAction.Allow,
+    enabled=True,
+    allow_create=True,
     auto_set={
         "tenant_id": "principal.tenant_id",
         "created_by": "principal.user_id",
@@ -78,7 +80,8 @@ Enforce required fields:
 
 ```python
 WritePolicy(
-    create=WriteAction.Allow,
+    enabled=True,
+    allow_create=True,
     required_fields=["name", "email", "status"],
 )
 ```
@@ -112,7 +115,8 @@ Protect fields from modification:
 
 ```python
 WritePolicy(
-    update=WriteAction.Allow,
+    enabled=True,
+    allow_update=True,
     immutable_fields=["id", "tenant_id", "created_at", "created_by"],
 )
 ```
@@ -122,14 +126,15 @@ Attempting to update immutable fields:
 ```python
 # This will fail
 await toolset.update(ctx, model="Order", id=123, data={"tenant_id": "other"})
-# WriteNotAllowedError: Cannot modify immutable field: tenant_id
+# Rejected: tenant_id cannot be written
 ```
 
 ### Auto-Update Fields
 
 ```python
 WritePolicy(
-    update=WriteAction.Allow,
+    enabled=True,
+    allow_update=True,
     auto_set={
         "updated_at": "now()",
         "updated_by": "principal.user_id",
@@ -199,7 +204,9 @@ If hard delete is needed:
 
 ```python
 WritePolicy(
-    delete=WriteAction.RequireApproval,  # Require approval
+    enabled=True,
+    allow_delete=True,
+    require_approval=True,  # Writes need human approval
 )
 ```
 
@@ -219,9 +226,11 @@ For sensitive operations, require human approval:
 
 ```python
 WritePolicy(
-    create=WriteAction.Allow,
-    update=WriteAction.Allow,
-    delete=WriteAction.RequireApproval,  # Deletes need approval
+    enabled=True,
+    allow_create=True,
+    allow_update=True,
+    allow_delete=True,
+    require_approval=True,  # Writes need human approval
 )
 ```
 
@@ -387,15 +396,15 @@ class CreateOrderTool(Tool):
 ## Error Handling
 
 ```python
-from ormai.core import WriteNotAllowedError, ValidationError, RecordNotFoundError
+from ormai.core.errors import NotFoundError, ValidationError, WriteDisabledError
 
 try:
     await toolset.update(ctx, model="Order", id=123, data={...})
-except WriteNotAllowedError as e:
+except WriteDisabledError as e:
     print(f"Write denied: {e.message}")
 except ValidationError as e:
     print(f"Validation failed: {e.details}")
-except RecordNotFoundError as e:
+except NotFoundError as e:
     print(f"Record not found: {e.message}")
 ```
 

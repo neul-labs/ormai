@@ -51,28 +51,31 @@ class Adapter(Protocol):
 ```python
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from ormai.adapters import SQLAlchemyAdapter
+from ormai.adapters.sqlalchemy import SQLAlchemyAdapter
 
 engine = create_engine("postgresql://localhost/mydb")
 Session = sessionmaker(bind=engine)
 
 adapter = SQLAlchemyAdapter(
     engine=engine,
-    base=Base,  # Your declarative base
+    models=[User, Order],  # Model classes to expose
+    policy=policy,
 )
 ```
 
 ### Async SQLAlchemy
 
 ```python
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
-from ormai.adapters import AsyncSQLAlchemyAdapter
+from sqlalchemy.ext.asyncio import create_async_engine
+from ormai.adapters.sqlalchemy import SQLAlchemyAdapter
 
 engine = create_async_engine("postgresql+asyncpg://localhost/mydb")
 
-adapter = AsyncSQLAlchemyAdapter(
+# The same adapter class: an AsyncEngine makes it run asynchronously.
+adapter = SQLAlchemyAdapter(
     engine=engine,
-    base=Base,
+    models=[User, Order],
+    policy=policy,
 )
 ```
 
@@ -90,7 +93,7 @@ adapter = AsyncSQLAlchemyAdapter(
 
 ```python
 from tortoise import Tortoise
-from ormai.adapters import TortoiseAdapter
+from ormai.adapters.tortoise import TortoiseAdapter
 
 await Tortoise.init(
     db_url="postgres://localhost/mydb",
@@ -115,7 +118,7 @@ adapter = TortoiseAdapter(
 
 ```python
 from peewee import PostgresqlDatabase
-from ormai.adapters import PeeweeAdapter
+from ormai.adapters.peewee import PeeweeAdapter
 
 db = PostgresqlDatabase("mydb")
 
@@ -137,7 +140,7 @@ adapter = PeeweeAdapter(
 ### Setup
 
 ```python
-from ormai.adapters import DjangoAdapter
+from ormai.adapters.django import DjangoAdapter
 
 adapter = DjangoAdapter(
     app_labels=["myapp", "orders"],  # Django app labels
@@ -274,9 +277,9 @@ async with adapter.transaction(ctx) as tx:
 Create adapters for unsupported ORMs:
 
 ```python
-from ormai.adapters import BaseAdapter
+from ormai.adapters import OrmAdapter
 
-class MyORMAdapter(BaseAdapter):
+class MyORMAdapter(OrmAdapter):
     def introspect(self) -> SchemaMetadata:
         # Extract metadata from your ORM
         ...

@@ -205,11 +205,12 @@ ModelPolicy(
 Automatically set tenant on create:
 
 ```python
-from ormai.policy import WritePolicy, WriteAction
+from ormai.policy import WritePolicy
 
 ModelPolicy(
     write_policy=WritePolicy(
-        create=WriteAction.Allow,
+        enabled=True,
+        allow_create=True,
         auto_set={
             "tenant_id": "principal.tenant_id",
         },
@@ -345,9 +346,9 @@ Allow read-only access to own tenant info:
     },
     scoping={"id": "principal.tenant_id"},  # Can only see own tenant
     write_policy=WritePolicy(
-        create=WriteAction.Deny,
-        update=WriteAction.Deny,
-        delete=WriteAction.Deny,
+        allow_create=False,
+        allow_update=False,
+        allow_delete=False,
     ),
 )
 ```

@@ -211,47 +211,31 @@ generator.save(
 
 ## Authentication
 
-### Bearer Token
+`McpServerFactory` takes an `auth` callable. It receives the request metadata as a `dict` and returns the `Principal` the call runs as; raise `AuthenticationError` to reject the request. With `ORMAI_ENV=production` (the default) an `auth` function is required; with `ORMAI_ENV=development` anonymous access is allowed with a warning.
 
 ```python
-from ormai.mcp import BearerAuthHandler
+import os
 
-handler = BearerAuthHandler(
-    secret=os.environ["MCP_SECRET"],
-    extract_principal=True,
-)
+from ormai.core import Principal
+from ormai.core.errors import AuthenticationError
+from ormai.mcp import McpServerFactory
 
-server = factory.create(
-    McpServerConfig(
-        auth_required=True,
-        auth_handler=handler,
-    )
-)
+API_KEYS = {os.environ["MCP_KEY_TENANT_A"]: "tenant-a"}
+
+
+def api_key_auth(request: dict) -> Principal:
+    key = request.get("headers", {}).get("x-api-key")
+    tenant = API_KEYS.get(key)
+    if tenant is None:
+        raise AuthenticationError("Invalid API key")
+    return Principal(tenant_id=tenant, user_id="mcp-client")
+
+
+server = McpServerFactory(toolset=toolset, auth=api_key_auth).build()
 ```
 
-### API Key
-
-```python
-from ormai.mcp import ApiKeyAuthHandler
-
-handler = ApiKeyAuthHandler(
-    valid_keys={"key-1": "tenant-a", "key-2": "tenant-b"},
-    header_name="X-API-Key",
-)
-```
-
-### JWT
-
-```python
-from ormai.mcp import JwtAuthHandler
-
-handler = JwtAuthHandler(
-    secret=os.environ["JWT_SECRET"],
-    algorithm="HS256",
-    tenant_claim="org_id",
-    user_claim="sub",
-)
-```
+!!! note "Planned"
+    Ready-made bearer, API-key and JWT auth handlers are planned but not part of `ormai.mcp` yet.
 
 ---
 

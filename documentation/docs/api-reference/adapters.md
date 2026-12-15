@@ -7,9 +7,9 @@ Adapters translate OrmAI operations to native ORM calls.
 All adapters implement this interface:
 
 ```python
-from ormai.adapters import Adapter
+from ormai.adapters import OrmAdapter
 
-class Adapter(Protocol):
+class OrmAdapter(ABC):
     def introspect(self) -> SchemaMetadata: ...
     def compile(self, request, policy, principal) -> CompiledQuery: ...
     async def execute(self, compiled, ctx) -> ExecutionResult: ...
@@ -23,16 +23,17 @@ class Adapter(Protocol):
 Adapter for SQLAlchemy ORM.
 
 ```python
-from ormai.adapters import SQLAlchemyAdapter
+from ormai.adapters.sqlalchemy import SQLAlchemyAdapter
 ```
 
 ### Constructor
 
 ```python
 SQLAlchemyAdapter(
-    engine: Engine,
-    base: DeclarativeBase,
-    schema_cache: SchemaCache | None = None,
+    engine: Engine | AsyncEngine,
+    models: list[type],
+    policy: Policy,
+    session_manager: SessionManager | None = None,
 )
 ```
 
@@ -40,9 +41,10 @@ SQLAlchemyAdapter(
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `engine` | `Engine` | SQLAlchemy engine |
-| `base` | `DeclarativeBase` | Declarative base class |
-| `schema_cache` | `SchemaCache \| None` | Optional schema cache |
+| `engine` | `Engine \| AsyncEngine` | SQLAlchemy engine, sync or async |
+| `models` | `list[type]` | Model classes to expose |
+| `policy` | `Policy` | Policy configuration |
+| `session_manager` | `SessionManager \| None` | Optional custom session manager |
 
 ### Example
 
@@ -53,7 +55,7 @@ from sqlalchemy.orm import declarative_base
 engine = create_engine("postgresql://localhost/mydb")
 Base = declarative_base()
 
-adapter = SQLAlchemyAdapter(engine=engine, base=Base)
+adapter = SQLAlchemyAdapter(engine=engine, models=[User, Order], policy=policy)
 ```
 
 ### Methods
@@ -98,53 +100,19 @@ def transaction(self, ctx: RunContext):
 
 ---
 
-## AsyncSQLAlchemyAdapter
+## Async SQLAlchemy
 
-Async version for SQLAlchemy 2.0+.
-
-```python
-from ormai.adapters import AsyncSQLAlchemyAdapter
-```
-
-### Constructor
-
-```python
-AsyncSQLAlchemyAdapter(
-    engine: AsyncEngine,
-    base: DeclarativeBase,
-    schema_cache: SchemaCache | None = None,
-)
-```
+There is no separate async adapter class: pass an `AsyncEngine` to `SQLAlchemyAdapter` and it runs queries asynchronously (`adapter.is_async` is `True`).
 
 ### Example
 
 ```python
 from sqlalchemy.ext.asyncio import create_async_engine
+from ormai.adapters.sqlalchemy import SQLAlchemyAdapter
 
 engine = create_async_engine("postgresql+asyncpg://localhost/mydb")
 
-adapter = AsyncSQLAlchemyAdapter(engine=engine, base=Base)
-```
-
-### Methods
-
-#### execute
-
-```python
-async def execute(
-    self,
-    compiled: CompiledQuery,
-    ctx: RunContext,
-) -> ExecutionResult:
-    """Execute asynchronously."""
-```
-
-#### transaction
-
-```python
-@asynccontextmanager
-async def transaction(self, ctx: RunContext):
-    """Async transaction context manager."""
+adapter = SQLAlchemyAdapter(engine=engine, models=[User, Order], policy=policy)
 ```
 
 ---
@@ -154,7 +122,7 @@ async def transaction(self, ctx: RunContext):
 Adapter for Tortoise ORM (async only).
 
 ```python
-from ormai.adapters import TortoiseAdapter
+from ormai.adapters.tortoise import TortoiseAdapter
 ```
 
 ### Constructor
@@ -193,7 +161,7 @@ adapter = TortoiseAdapter(models_module="myapp.models")
 Adapter for Peewee ORM (sync only).
 
 ```python
-from ormai.adapters import PeeweeAdapter
+from ormai.adapters.peewee import PeeweeAdapter
 ```
 
 ### Constructor
@@ -234,7 +202,7 @@ adapter = PeeweeAdapter(
 Adapter for Django ORM.
 
 ```python
-from ormai.adapters import DjangoAdapter
+from ormai.adapters.django import DjangoAdapter
 ```
 
 ### Constructor
@@ -266,7 +234,7 @@ adapter = DjangoAdapter(app_labels=["users", "orders"])
 Adapter for SQLModel.
 
 ```python
-from ormai.adapters import SQLModelAdapter
+from ormai.adapters.sqlmodel import SQLModelAdapter
 ```
 
 ### Constructor

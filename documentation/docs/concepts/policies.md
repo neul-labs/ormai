@@ -168,13 +168,15 @@ ModelPolicy(
 Control create, update, and delete operations:
 
 ```python
-from ormai.policy import WritePolicy, WriteAction
+from ormai.policy import WritePolicy
 
 ModelPolicy(
     write_policy=WritePolicy(
-        create=WriteAction.Allow,
-        update=WriteAction.RequireApproval,  # Human approval needed
-        delete=WriteAction.Deny,
+        enabled=True,
+        allow_create=True,
+        allow_update=True,
+        require_approval=True,  # Writes need human approval
+        allow_delete=False,
 
         # Field-level write control
         immutable_fields=["id", "created_at", "tenant_id"],
@@ -276,23 +278,8 @@ policy = DefaultsProfile.DEFAULT_DEV.apply(base_policy)
 
 ## Policy Validation
 
-Validate policies at startup:
-
-```python
-from ormai.policy import validate_policy
-
-errors = validate_policy(policy, schema_metadata)
-
-for error in errors:
-    print(f"Policy error: {error}")
-```
-
-Common validation errors:
-
-- Unknown model in policy
-- Unknown field in field policy
-- Invalid scoping expression
-- Circular relation policies
+!!! note "Planned"
+    A `validate_policy()` helper that checks a policy against the schema at startup is planned but not part of OrmAI yet.
 
 ## Next Steps
 
