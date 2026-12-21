@@ -65,6 +65,17 @@ toolset = mount_sqlalchemy(
 # Done. Your agent now has: db.query, db.get, db.aggregate, db.describe_schema
 ```
 
+### Serve an existing database over MCP (no code)
+
+Point OrmAI at a database and add it to Claude Code, Claude Desktop, Cursor or VS Code. Tools are read-only unless you pass `--allow-writes`, and fields such as `*password*` and `*token*` are hidden by default.
+
+```bash
+pip install 'ormai[sqlalchemy,mcp]'
+claude mcp add ormai --env ORMAI_DATABASE_URL=sqlite:///app.db -- ormai mcp
+```
+
+See [Serve a Database over MCP](documentation/docs/integrations/mcp-cli.md) for the options and client config snippets. (`ormai mcp` is new after 0.2.1; until the next release, install from this repository.)
+
 ## TypeScript Quick Start
 
 ```bash
