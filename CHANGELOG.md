@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Quickstart field policies (security)** — `mount_sqlalchemy`, `mount_sqlmodel`, `mount_tortoise`, `mount_peewee` and `mount_django` now apply deny/mask field patterns. The policy used to be built before the schema was known, so neither the built-in patterns (`*password*`, `*secret*`, `*token*`, ...) nor `deny_fields` / `mask_fields` took effect and those columns were returned (#146).
 - **Optional Django store** — `import ormai.store` (and so every quickstart) no longer fails with `ImproperlyConfigured` when Django is installed but its settings are not configured; the Django audit store is skipped instead (#142).
 - **Tool names** — Dotted tool names (`db.query`) also answer to their underscore form (`db_query`) in `ToolRegistry`, and the MCP server lists tools under underscore names by default (`tool_name_style="dotted"` keeps the old listing). Fixes tool calls failing on MCP hosts that rewrite or reject dots (#140).
 - **MCP SDK 2.x** — `McpServer.to_mcp_server()` now works with MCP SDK 2.x (handler API) as well as 1.x (decorator API); it previously raised `AttributeError` on 2.x. The `mcp` extra is bounded to `mcp>=1.28.1,<3` (#138).
