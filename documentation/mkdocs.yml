@@ -83,6 +83,7 @@ nav:
     - Code Generation: guides/code-generation.md
     - Evaluation & Testing: guides/evaluation.md
   - Integrations:
+    - MCP Server CLI: integrations/mcp-cli.md
     - FastAPI: integrations/fastapi.md
     - LangGraph: integrations/langgraph.md
     - TypeScript Edition: integrations/typescript.md

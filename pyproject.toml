@@ -73,6 +73,10 @@ all = [
     "ormai[sqlalchemy,tortoise,peewee,django,sqlmodel,mcp]",
 ]
 
+[project.scripts]
+ormai = "ormai.cli:main"
+ormai-mcp = "ormai.cli:mcp_main"
+
 [project.urls]
 Homepage = "https://ormai.neullabs.com"
 Documentation = "https://docs.neullabs.com/ormai"

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`ormai mcp` command** — Serve an existing database as an MCP server over stdio with no Python code: the schema is reflected with SQLAlchemy automap, tools are read-only unless `--allow-writes`, and the URL can come from `ORMAI_DATABASE_URL`. `ormai-mcp` is a shortcut. `McpServer.to_mcp_server()` takes an optional `context` passed to every tool call (#117).
+
 ### Fixed
 - **Quickstart field policies (security)** — `mount_sqlalchemy`, `mount_sqlmodel`, `mount_tortoise`, `mount_peewee` and `mount_django` now apply deny/mask field patterns. The policy used to be built before the schema was known, so neither the built-in patterns (`*password*`, `*secret*`, `*token*`, ...) nor `deny_fields` / `mask_fields` took effect and those columns were returned (#146).
 - **Optional Django store** — `import ormai.store` (and so every quickstart) no longer fails with `ImproperlyConfigured` when Django is installed but its settings are not configured; the Django audit store is skipped instead (#142).

@@ -236,13 +236,19 @@ class McpServer:
         result = await self.toolset.execute(name, arguments, ctx)
         return result.model_dump()
 
-    def to_mcp_server(self) -> Any:
+    def to_mcp_server(self, context: dict[str, Any] | None = None) -> Any:
         """
         Convert to an MCP SDK server instance.
 
         Requires the 'mcp' package to be installed. Both MCP SDK 1.x
         (decorator API) and 2.x (``on_list_tools`` / ``on_call_tool``
         handler API) are supported.
+
+        Args:
+            context: Optional context passed to ``call_tool`` for every MCP
+                tool call (and so to the ``auth`` function). Use it for
+                single-user transports such as stdio, where there is no
+                per-request auth information.
 
         Returns an ``mcp.server.Server`` instance configured with OrmAI tools.
         """
@@ -252,8 +258,8 @@ class McpServer:
             raise ImportError("MCP SDK not installed. Install with: uv add ormai[mcp]") from err
 
         if hasattr(Server, "list_tools"):
-            return self._build_sdk_v1_server(Server)
-        return self._build_sdk_v2_server(Server)
+            return self._build_sdk_v1_server(Server, context)
+        return self._build_sdk_v2_server(Server, context)
 
     def _mcp_tools(self) -> list[Any]:
         from mcp.types import Tool as McpTool
@@ -267,7 +273,7 @@ class McpServer:
             for schema in self.get_tools()
         ]
 
-    def _build_sdk_v1_server(self, server_cls: Any) -> Any:
+    def _build_sdk_v1_server(self, server_cls: Any, context: dict[str, Any] | None) -> Any:
         """Build a server with the MCP SDK 1.x decorator API."""
         server = server_cls("ormai")
 
@@ -277,11 +283,11 @@ class McpServer:
 
         @server.call_tool()
         async def call_tool(name: str, arguments: dict[str, Any]) -> Any:
-            return await self.call_tool(name, arguments)
+            return await self.call_tool(name, arguments, context)
 
         return server
 
-    def _build_sdk_v2_server(self, server_cls: Any) -> Any:
+    def _build_sdk_v2_server(self, server_cls: Any, context: dict[str, Any] | None) -> Any:
         """Build a server with the MCP SDK 2.x handler API."""
         from mcp import types
 
@@ -289,7 +295,7 @@ class McpServer:
             return types.ListToolsResult(tools=self._mcp_tools())
 
         async def on_call_tool(_ctx: Any, params: Any) -> Any:
-            result = await self.call_tool(params.name, dict(params.arguments or {}))
+            result = await self.call_tool(params.name, dict(params.arguments or {}), context)
             return types.CallToolResult(
                 content=[
                     types.TextContent(
