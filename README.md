@@ -125,6 +125,8 @@ const result = await tools[0].execute({
 | **Schema introspection** | Auto-discovers models, fields, relations, primary keys |
 | **Multi-framework** | LangChain, OpenAI, Vercel AI SDK, LlamaIndex, Mastra, FastAPI, MCP |
 
+**Tool names:** the tools are registered with dotted names (`db.query`). Because some MCP hosts only accept letters, digits, `_` and `-` in tool names, the Python MCP server lists them with underscores (`db_query`) and accepts either form when a tool is called. See [Tool Names](documentation/docs/api-reference/mcp.md#tool-names).
+
 ---
 
 ## Architecture
