@@ -15,7 +15,7 @@ We take security vulnerabilities seriously. If you discover a security issue, pl
 
 **Please DO NOT open a public GitHub issue for security vulnerabilities.**
 
-Instead, please email security concerns to: **me@dipankar.name**
+Instead, please report it privately through **[Report a vulnerability](https://github.com/neul-labs/ormai/security/advisories/new)** (Security tab → "Report a vulnerability").
 
 Include the following in your report:
 - Description of the vulnerability
