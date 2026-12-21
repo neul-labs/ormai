@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`ormai mcp` command** — Serve an existing database as an MCP server over stdio with no Python code: the schema is reflected with SQLAlchemy automap, tools are read-only unless `--allow-writes`, and the URL can come from `ORMAI_DATABASE_URL`. `ormai-mcp` is a shortcut. `McpServer.to_mcp_server()` takes an optional `context` passed to every tool call (#117).
+
 ### Fixed
 - **Optional Django store** — `import ormai.store` (and so every quickstart) no longer fails with `ImproperlyConfigured` when Django is installed but its settings are not configured; the Django audit store is skipped instead (#142).
 - **Tool names** — Dotted tool names (`db.query`) also answer to their underscore form (`db_query`) in `ToolRegistry`, and the MCP server lists tools under underscore names by default (`tool_name_style="dotted"` keeps the old listing). Fixes tool calls failing on MCP hosts that rewrite or reject dots (#140).
