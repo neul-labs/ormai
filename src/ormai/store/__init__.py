@@ -61,3 +61,10 @@ try:
     __all__.extend(["DjangoAuditStore", "DjangoAuditModel"])
 except ImportError:
     pass
+except Exception as err:
+    # Django is installed but its settings are not configured (for example
+    # `pip install 'ormai[all]'` in a non-Django app). Defining the Django
+    # model needs configured settings, so skip the Django store instead of
+    # breaking `import ormai.store` for everyone else.
+    if type(err).__name__ != "ImproperlyConfigured":
+        raise
