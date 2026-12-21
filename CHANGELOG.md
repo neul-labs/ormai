@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Optional Django store** — `import ormai.store` (and so every quickstart) no longer fails with `ImproperlyConfigured` when Django is installed but its settings are not configured; the Django audit store is skipped instead (#142).
+- **Tool names** — Dotted tool names (`db.query`) also answer to their underscore form (`db_query`) in `ToolRegistry`, and the MCP server lists tools under underscore names by default (`tool_name_style="dotted"` keeps the old listing). Fixes tool calls failing on MCP hosts that rewrite or reject dots (#140).
 - **MCP SDK 2.x** — `McpServer.to_mcp_server()` now works with MCP SDK 2.x (handler API) as well as 1.x (decorator API); it previously raised `AttributeError` on 2.x. The `mcp` extra is bounded to `mcp>=1.28.1,<3` (#138).
 - **Budget enforcement** — Unified `Budget.max_includes_depth` checks under `BudgetEnforcer.check_include_limit` so `QueryBudgetExceededError` consistently reports `budget_type="max_includes_depth"` across `BudgetEnforcer`, `PolicyValidator`, and `GetTool`.
 
