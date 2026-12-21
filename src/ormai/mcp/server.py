@@ -77,6 +77,7 @@ class McpServerFactory:
         context_builder: Callable[[Principal, Any], RunContext] | None = None,
         enforce_auth: bool | None = None,
         rate_limiter: RateLimiter | None = None,
+        tool_name_style: str = "underscore",
     ) -> None:
         """
         Initialize the factory.
@@ -88,8 +89,13 @@ class McpServerFactory:
             enforce_auth: If True, require auth function. If None (default),
                          auto-detect based on ORMAI_ENV environment variable.
             rate_limiter: Optional rate limiter for request throttling
+            tool_name_style: How tools are listed to MCP clients:
+                ``"underscore"`` (default, ``db_query``) works on every MCP
+                host; ``"dotted"`` keeps the registered names (``db.query``).
+                Calls are accepted under either name.
         """
         self.toolset = toolset
+        self.tool_name_style = tool_name_style
         self.auth = auth
         self.context_builder = context_builder
         self.rate_limiter = rate_limiter
@@ -126,6 +132,7 @@ class McpServerFactory:
             context_builder=self.context_builder,
             enforce_auth=self.enforce_auth,
             rate_limiter=self.rate_limiter,
+            tool_name_style=self.tool_name_style,
         )
 
 
@@ -143,8 +150,14 @@ class McpServer:
         context_builder: Callable[[Principal, Any], RunContext] | None = None,
         enforce_auth: bool | None = None,
         rate_limiter: RateLimiter | None = None,
+        tool_name_style: str = "underscore",
     ) -> None:
+        if tool_name_style not in ("dotted", "underscore"):
+            raise ValueError(
+                f"tool_name_style must be 'dotted' or 'underscore', got {tool_name_style!r}"
+            )
         self.toolset = toolset
+        self.tool_name_style = tool_name_style
         self.auth = auth
         self.context_builder = context_builder
         self.rate_limiter = rate_limiter
@@ -157,9 +170,10 @@ class McpServer:
         """
         Get the list of available tools with their schemas.
 
-        Returns tool definitions in MCP format.
+        Returns tool definitions in MCP format, named according to
+        ``tool_name_style``. Either name form can be passed to ``call_tool``.
         """
-        return self.toolset.get_schemas()
+        return self.toolset.get_schemas(name_style=self.tool_name_style)
 
     async def call_tool(
         self,

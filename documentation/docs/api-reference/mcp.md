@@ -255,6 +255,22 @@ config = McpServerConfig(
 
 ---
 
+## Tool Names
+
+OrmAI registers its tools with dotted names (`db.query`, `db.get`, `db.describe_schema`, ...). Some MCP hosts and LLM APIs only accept letters, digits, `_` and `-` in tool names and rewrite or reject dotted names. So:
+
+- The MCP server lists tools under underscore names by default: `db_query`, `db_get`, `db_describe_schema`, and so on.
+- Calls are accepted under either name. `db_query` and `db.query` run the same tool, through MCP and through `ToolRegistry.get` / `execute`.
+- To keep listing the dotted names, pass `tool_name_style="dotted"`:
+
+```python
+server = McpServerFactory(toolset=toolset, auth=auth, tool_name_style="dotted").build()
+```
+
+`ToolRegistry.get_schemas(name_style="underscore")` gives the same underscore listing for other integrations.
+
+---
+
 ## Complete Example
 
 ```python

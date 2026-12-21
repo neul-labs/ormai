@@ -65,18 +65,32 @@ async def test_list_tools_round_trip(mcp_server: Any) -> None:
     async with connect(mcp_server) as client:
         result = await client.list_tools()
     names = [tool.name for tool in result.tools]
-    assert names == ["db.query"]
+    assert names == ["db_query"]
     assert (
         field(result.tools[0], "inputSchema", "input_schema")["properties"]["model"]["type"]
         == "string"
     )
 
 
-async def test_call_tool_round_trip(mcp_server: Any) -> None:
+@pytest.mark.parametrize("name", ["db_query", "db.query"])
+async def test_call_tool_round_trip(mcp_server: Any, name: str) -> None:
     async with connect(mcp_server) as client:
-        result = await client.call_tool("db.query", {"model": "Order"})
+        result = await client.call_tool(name, {"model": "Order"})
     assert not field(result, "isError", "is_error")
     structured = field(result, "structuredContent", "structured_content")
     assert structured["success"] is True
     assert structured["data"] == {"rows": ["Order"]}
     assert '"Order"' in result.content[0].text
+
+
+async def test_dotted_listing_is_still_available() -> None:
+    registry = ToolRegistry()
+    registry.register(EchoTool())
+    server = (
+        McpServerFactory(toolset=registry, enforce_auth=False, tool_name_style="dotted")
+        .build()
+        .to_mcp_server()
+    )
+    async with connect(server) as client:
+        result = await client.list_tools()
+    assert [tool.name for tool in result.tools] == ["db.query"]
