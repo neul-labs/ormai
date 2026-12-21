@@ -6,6 +6,7 @@ Creates MCP servers that expose OrmAI tools.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import warnings
@@ -225,34 +226,69 @@ class McpServer:
         """
         Convert to an MCP SDK server instance.
 
-        Requires the 'mcp' package to be installed.
-        Returns an mcp.Server instance configured with OrmAI tools.
+        Requires the 'mcp' package to be installed. Both MCP SDK 1.x
+        (decorator API) and 2.x (``on_list_tools`` / ``on_call_tool``
+        handler API) are supported.
+
+        Returns an ``mcp.server.Server`` instance configured with OrmAI tools.
         """
         try:
             from mcp.server import Server
-            from mcp.types import Tool as McpTool
         except ImportError as err:
             raise ImportError("MCP SDK not installed. Install with: uv add ormai[mcp]") from err
 
-        server = Server("ormai")
+        if hasattr(Server, "list_tools"):
+            return self._build_sdk_v1_server(Server)
+        return self._build_sdk_v2_server(Server)
 
-        # Register tools
+    def _mcp_tools(self) -> list[Any]:
+        from mcp.types import Tool as McpTool
+
+        return [
+            McpTool(
+                name=schema["name"],
+                description=schema["description"],
+                inputSchema=schema["parameters"],
+            )
+            for schema in self.get_tools()
+        ]
+
+    def _build_sdk_v1_server(self, server_cls: Any) -> Any:
+        """Build a server with the MCP SDK 1.x decorator API."""
+        server = server_cls("ormai")
+
         @server.list_tools()
-        async def list_tools() -> list[McpTool]:
-            tools = []
-            for schema in self.get_tools():
-                tools.append(
-                    McpTool(
-                        name=schema["name"],
-                        description=schema["description"],
-                        inputSchema=schema["parameters"],
-                    )
-                )
-            return tools
+        async def list_tools() -> list[Any]:
+            return self._mcp_tools()
 
         @server.call_tool()
         async def call_tool(name: str, arguments: dict[str, Any]) -> Any:
-            result = await self.call_tool(name, arguments)
-            return result
+            return await self.call_tool(name, arguments)
 
         return server
+
+    def _build_sdk_v2_server(self, server_cls: Any) -> Any:
+        """Build a server with the MCP SDK 2.x handler API."""
+        from mcp import types
+
+        async def on_list_tools(_ctx: Any, _params: Any) -> Any:
+            return types.ListToolsResult(tools=self._mcp_tools())
+
+        async def on_call_tool(_ctx: Any, params: Any) -> Any:
+            result = await self.call_tool(params.name, dict(params.arguments or {}))
+            return types.CallToolResult(
+                content=[
+                    types.TextContent(
+                        type="text",
+                        text=json.dumps(result, indent=2, default=str),
+                    )
+                ],
+                structuredContent=result,
+                isError=not result.get("success", True),
+            )
+
+        return server_cls(
+            "ormai",
+            on_list_tools=on_list_tools,
+            on_call_tool=on_call_tool,
+        )

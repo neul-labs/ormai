@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **MCP SDK 2.x** — `McpServer.to_mcp_server()` now works with MCP SDK 2.x (handler API) as well as 1.x (decorator API); it previously raised `AttributeError` on 2.x. The `mcp` extra is bounded to `mcp>=1.28.1,<3` (#138).
 - **Budget enforcement** — Unified `Budget.max_includes_depth` checks under `BudgetEnforcer.check_include_limit` so `QueryBudgetExceededError` consistently reports `budget_type="max_includes_depth"` across `BudgetEnforcer`, `PolicyValidator`, and `GetTool`.
 
 ## [0.2.1] - 2026-05-09
