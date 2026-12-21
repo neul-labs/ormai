@@ -251,6 +251,14 @@ Comment on an issue to claim it before you start, so nobody duplicates the work.
 
 If you'd like ongoing guidance while you contribute, see the [Open Source Mentorship Programme](https://github.com/orgs/neul-labs/discussions/1). The organization-wide [contributing guide](https://github.com/neul-labs/.github/blob/main/CONTRIBUTING.md) and [code of conduct](https://github.com/neul-labs/.github/blob/main/CODE_OF_CONDUCT.md) also apply.
 
+## Releasing
+
+Maintainers only. The Python package and the TypeScript packages are released separately.
+- Python: add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`, bump the version in `pyproject.toml`, merge to `main`, then tag `vX.Y.Z` and push the tag (`git tag vX.Y.Z && git push origin vX.Y.Z`).
+- TypeScript: add the section to `ormai-ts/CHANGELOG.md`, bump the package versions, merge, then tag `ormai-ts-vX.Y.Z` and push it.
+
+The tag push publishes to PyPI or npm (`publish.yml`) and creates the GitHub Release with that changelog section as its notes (`release.yml`, which fails if the section is missing).
+
 ## License
 
 By contributing, you agree that your contributions will be licensed under the MIT License.

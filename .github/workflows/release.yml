@@ -1,0 +1,57 @@
+name: Release
+
+# Push a tag to publish a GitHub Release:
+#   v1.2.3          -> Python package, notes from the "## [1.2.3]" section of CHANGELOG.md
+#   ormai-ts-v1.2.3 -> TypeScript packages, notes from ormai-ts/CHANGELOG.md
+# Publishing to PyPI and npm is done by publish.yml on the same tag push.
+on:
+  push:
+    tags: ["v*", "ormai-ts-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Extract release notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          case "$TAG" in
+            ormai-ts-v*) version="${TAG#ormai-ts-v}"; changelog="ormai-ts/CHANGELOG.md"; title="OrmAI TypeScript v$version" ;;
+            *) version="${TAG#v}"; changelog="CHANGELOG.md"; title="OrmAI Python v$version" ;;
+          esac
+          prerelease=""
+          case "$version" in *-*) prerelease="--prerelease" ;; esac
+          {
+            echo "TITLE=$title"
+            echo "PRERELEASE=$prerelease"
+          } >> "$GITHUB_ENV"
+          awk -v v="$version" '
+            /^## \[/ { if (found) exit; if (index($0, "[" v "]")) { found=1; next } }
+            found && /^\[[^]]+\]: / { exit }
+            found { print }
+          ' "$changelog" > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::$changelog has no '## [$version]' section"
+            exit 1
+          fi
+
+      - name: Create or update the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" --title "$TITLE" --notes-file notes.md --generate-notes --verify-tag $PRERELEASE
+          fi
