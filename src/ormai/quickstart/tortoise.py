@@ -144,6 +144,13 @@ def mount_tortoise(
         lambda: adapter.introspector.introspect(),
     )
 
+    # Rebuild the policy now that the schema is known: PolicyBuilder only
+    # applies deny/mask field patterns (including the built-in *password*,
+    # *secret*, *token* ones) to fields it can see in a schema.
+    builder.schema = schema
+    policy = builder.build()
+    adapter.policy = policy
+
     # Create toolset
     toolset = ToolsetFactory.from_policy(
         policy=policy,
