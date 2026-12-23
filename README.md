@@ -333,7 +333,9 @@ npm run build
 npm run test
 ```
 
-See [contributing guide](https://docs.neullabs.com/ormai/contributing) for development setup and guidelines.
+New here? Pick a [good first issue](https://github.com/neul-labs/ormai/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) (each has a "Done when" checklist), comment to claim it, and read [CONTRIBUTING.md](CONTRIBUTING.md). Questions go to [Discussions](https://github.com/neul-labs/ormai/discussions).
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and guidelines.
 
 ---
 

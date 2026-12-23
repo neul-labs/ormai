@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report. Please do not include secrets, API keys or real personal data. Security issues go through private vulnerability reporting instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest code or command that shows the problem.
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: traceback
+    attributes:
+      label: Error output or traceback
+      render: text
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Python: SQLAlchemy / SQLModel adapter
+        - Python: Tortoise adapter
+        - Python: Peewee adapter
+        - Python: Django adapter
+        - Python: policy, redaction, scoping
+        - Python: audit store / retention
+        - Python: MCP server or CLI
+        - Python: LangChain / LangGraph / FastAPI integration
+        - TypeScript (ormai-ts)
+        - Docs
+        - Other
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: OrmAI version (`pip show ormai`) or commit
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Python version and OS
+      placeholder: Python 3.12, Ubuntu 24.04

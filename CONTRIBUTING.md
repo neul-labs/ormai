@@ -6,7 +6,7 @@ Thank you for your interest in contributing to Ormai! This document provides gui
 
 ### Prerequisites
 
-- Python 3.12+
+- Python 3.10+
 - Node.js 18+
 - [uv](https://github.com/astral-sh/uv) package manager
 
@@ -117,15 +117,18 @@ uv run pytest tests/ --cov=src/ormai
 ```
 ormai/
 ├── src/ormai/             # Main Python source code
-│   ├── adapters/          # ORM adapters (sqlalchemy, tortoise, peewee, django)
-│   ├── capability/        # Capability-based access control
+│   ├── adapters/          # ORM adapters (sqlalchemy, sqlmodel, tortoise, peewee, django)
+│   ├── core/              # Query DSL, run context, cursors, errors
+│   ├── policy/            # Policy engine, scoping, redaction, budgets
+│   ├── tools/             # Tools and registry exposed to agents
+│   ├── store/             # Audit stores and retention
+│   ├── mcp/               # MCP server
+│   ├── integrations/      # FastAPI, LangChain/LangGraph
 │   ├── cli/               # CLI commands
-│   ├── protocols/         # MCP, A2A protocols
-│   └── ...                # Core modules
-├── tests/                 # Python test suite
-│   ├── unit/              # Unit tests
-│   ├── integration/       # Integration tests
-│   └── fuzzing/           # Fuzzing/property-based tests
+│   └── ...                # utils, views, codegen, eval, health, middleware, control_plane
+├── tests/                 # Python test suite, one directory per module (tests/test_<module>/)
+│   ├── test_integration/  # End-to-end flows
+│   └── test_property/     # Property-based tests
 ├── examples/              # Example applications
 ├── docs/                  # Documentation
 └── ormai-ts/              # TypeScript package
@@ -183,7 +186,7 @@ ormai/
 
 - **Unit tests** - Test individual functions/classes
 - **Integration tests** - Test component interactions
-- **Fuzzing tests** - Property-based testing (in `tests/fuzzing/`)
+- **Property tests** - Property-based testing (in `tests/test_property/`)
 
 ### Running Tests
 
@@ -191,8 +194,8 @@ ormai/
 # Run all Python tests
 uv run pytest tests/ -v
 
-# Run unit tests only
-uv run pytest tests/unit/ -v
+# Run one module's tests
+uv run pytest tests/test_policy/ -v
 
 # Run with coverage
 uv run pytest tests/ --cov=src/ormai
@@ -247,7 +250,11 @@ Open work for this project is on the Neul Labs public roadmap board: https://git
 - `help wanted`: the maintainers would welcome a contribution
 - `agent-ready`: names the files involved and has "Done when" criteria, so it suits a coding agent
 
-Comment on an issue to claim it before you start, so nobody duplicates the work. Ask questions in this repository's [Q&A discussions](https://github.com/neul-labs/ormai/discussions/categories/q-a).
+Browse the [good first issues](https://github.com/neul-labs/ormai/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) and [help wanted](https://github.com/neul-labs/ormai/issues?q=is%3Aopen+is%3Aissue+label%3A%22help+wanted%22) lists. Each issue says where to look and has a "Done when" checklist.
+
+**Claiming work:** comment "I'd like to take this" on the issue before you start, so nobody duplicates the work. The issue is yours for 7 days; if there is no PR or update by then, it is released and someone else may pick it up (just comment again if you need more time). One issue per PR, linked with `Fixes #N`. Small PRs are reviewed quickly.
+
+Merged pull requests count towards your public contributor profile on [neul-labs/talent](https://github.com/neul-labs/talent). Ask questions in this repository's [Q&A discussions](https://github.com/neul-labs/ormai/discussions/categories/q-a).
 
 If you'd like ongoing guidance while you contribute, see the [Open Source Mentorship Programme](https://github.com/orgs/neul-labs/discussions/1). The organization-wide [contributing guide](https://github.com/neul-labs/.github/blob/main/CONTRIBUTING.md) and [code of conduct](https://github.com/neul-labs/.github/blob/main/CODE_OF_CONDUCT.md) also apply.
 
