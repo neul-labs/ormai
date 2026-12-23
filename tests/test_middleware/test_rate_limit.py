@@ -231,3 +231,89 @@ class TestCreateRateLimiter:
             burst_limit=5,
         )
         assert limiter.config.requests_per_minute == 30
+
+
+class _Clock:
+    """Stand-in for time.time() that tests move forward by hand."""
+
+    def __init__(self, now: float) -> None:
+        self.now = now
+
+    def __call__(self) -> float:
+        return self.now
+
+
+class _NoTtlBackend(InMemoryBackend):
+    """A backend that, like older custom backends, cannot report a window's remaining time."""
+
+    async def ttl(self, key: str) -> float | None:  # noqa: ARG002
+        return None
+
+
+class TestRetryAfter:
+    """retry_after is the time left in the key's own window (#157)."""
+
+    @pytest.fixture
+    def principal(self):
+        return Principal(tenant_id="tenant-1", user_id="user-1")
+
+    @pytest.fixture
+    def clock(self, monkeypatch):
+        clock = _Clock(1_000_007.0)  # deliberately not on a 10 s, minute or hour boundary
+        monkeypatch.setattr("ormai.middleware.rate_limit.time.time", clock)
+        return clock
+
+    @pytest.mark.asyncio
+    async def test_burst_retry_after_is_time_left_in_window(self, principal, clock):
+        limiter = RateLimiter(
+            config=RateLimitConfig(requests_per_minute=50, requests_per_hour=100, burst_limit=3),
+            backend=InMemoryBackend(),
+        )
+        for _ in range(3):
+            assert (await limiter.check(principal)).allowed
+        clock.now += 4.0
+
+        result = await limiter.check(principal)
+
+        assert result.allowed is False
+        assert result.window_seconds == 10
+        assert result.retry_after == pytest.approx(6.0)
+
+    @pytest.mark.asyncio
+    async def test_minute_retry_after_is_time_left_in_window(self, principal, clock):
+        limiter = RateLimiter(
+            config=RateLimitConfig(requests_per_minute=5, requests_per_hour=100, burst_limit=100),
+            backend=InMemoryBackend(),
+        )
+        for _ in range(5):
+            assert (await limiter.check(principal)).allowed
+        clock.now += 25.0
+
+        result = await limiter.check(principal)
+
+        assert result.allowed is False
+        assert result.window_seconds == 60
+        assert result.retry_after == pytest.approx(35.0)
+
+    @pytest.mark.asyncio
+    async def test_backend_without_ttl_reports_full_window(self, principal, clock):
+        limiter = RateLimiter(
+            config=RateLimitConfig(requests_per_minute=50, requests_per_hour=100, burst_limit=1),
+            backend=_NoTtlBackend(),
+        )
+        await limiter.check(principal)
+
+        result = await limiter.check(principal)
+
+        assert result.allowed is False
+        assert result.retry_after == 10.0
+
+    @pytest.mark.asyncio
+    async def test_in_memory_ttl(self, clock):
+        backend = InMemoryBackend()
+        assert await backend.ttl("missing") == 0.0
+        await backend.increment("k", 60)
+        clock.now += 20.0
+        assert await backend.ttl("k") == pytest.approx(40.0)
+        clock.now += 100.0
+        assert await backend.ttl("k") == 0.0
