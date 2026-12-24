@@ -2,7 +2,7 @@
 Rate limiting middleware for OrmAI.
 
 Provides request-level rate limiting based on tenant, user, or custom keys.
-Supports sliding window algorithm with configurable limits.
+Uses fixed windows that start at a key's first request, with configurable limits.
 """
 
 from __future__ import annotations
@@ -93,6 +93,22 @@ class RateLimitBackend(ABC):
         """
         ...
 
+    async def ttl(self, key: str) -> float | None:  # noqa: ARG002 - default for backends without expiry info
+        """
+        Get the seconds left in the key's current window.
+
+        Backends that cannot tell return ``None`` (the default); the limiter
+        then reports the full window length as ``retry_after``.
+
+        Args:
+            key: Rate limit key
+
+        Returns:
+            Seconds until the window resets, 0.0 if the key has no live
+            window, or None if unknown
+        """
+        return None
+
     @abstractmethod
     async def reset(self, key: str) -> None:
         """
@@ -114,7 +130,10 @@ class _WindowEntry:
 
 class InMemoryBackend(RateLimitBackend):
     """
-    In-memory rate limit backend using sliding window.
+    In-memory rate limit backend using fixed windows.
+
+    A key's window starts at its first request and lasts ``window_seconds``;
+    the count resets when it expires.
 
     Suitable for single-instance deployments or development.
     For distributed deployments, use Redis or a similar backend.
@@ -158,6 +177,13 @@ class InMemoryBackend(RateLimitBackend):
             if entry is None or now >= entry.expires_at:
                 return 0
             return entry.count
+
+    async def ttl(self, key: str) -> float | None:
+        async with self._lock:
+            entry = self._windows.get(key)
+            if entry is None:
+                return 0.0
+            return max(0.0, entry.expires_at - time.time())
 
     async def reset(self, key: str) -> None:
         async with self._lock:
@@ -228,6 +254,11 @@ class RateLimiter:
         """Build rate limit key for tenant (shared across all users)."""
         return f"{self.config.key_prefix}:tenant:{principal.tenant_id}:{window}"
 
+    async def _retry_after(self, key: str, window_seconds: int) -> float:
+        """Seconds until the key's window resets, or the full window if unknown."""
+        remaining = await self.backend.ttl(key)
+        return float(window_seconds) if remaining is None else remaining
+
     async def check(
         self,
         principal: Principal,
@@ -254,7 +285,7 @@ class RateLimiter:
                 current_count=burst_count,
                 limit=self.config.burst_limit,
                 window_seconds=10,
-                retry_after=1.0,
+                retry_after=await self._retry_after(burst_key, 10),
                 key=burst_key,
             )
 
@@ -267,7 +298,7 @@ class RateLimiter:
                 current_count=minute_count,
                 limit=self.config.requests_per_minute,
                 window_seconds=60,
-                retry_after=60.0 - (time.time() % 60),
+                retry_after=await self._retry_after(minute_key, 60),
                 key=minute_key,
             )
 
@@ -280,7 +311,7 @@ class RateLimiter:
                 current_count=hour_count,
                 limit=self.config.requests_per_hour,
                 window_seconds=3600,
-                retry_after=3600.0 - (time.time() % 3600),
+                retry_after=await self._retry_after(hour_key, 3600),
                 key=hour_key,
             )
 
