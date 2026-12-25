@@ -4,6 +4,7 @@ LangGraph integration for OrmAI.
 Provides tools compatible with LangGraph and LangChain.
 """
 
+import json
 from collections.abc import Callable
 from typing import Any
 
@@ -45,7 +46,7 @@ def ormai_to_langchain_tool(
     # Build Pydantic model for input validation
     input_schema = _schema_to_pydantic(schema["parameters"])
 
-    async def _call_tool(**kwargs: Any) -> dict[str, Any]:
+    async def _call_tool(**kwargs: Any) -> tuple[str, dict[str, Any]]:
         """Call the OrmAI tool."""
         # Get context
         if get_context:
@@ -54,13 +55,15 @@ def ormai_to_langchain_tool(
             ctx = context
         else:
             ctx = RunContext(
-    principal=Principal(tenant_id="default", user_id="anonymous"),
-    db=None,
-)
+                principal=Principal(tenant_id="default", user_id="anonymous"),
+                db=None,
+            )
 
-        # Execute tool
+        # Execute tool and return JSON for the model plus the structured
+        # value as the artifact, so LangChain does not str() a Python dict.
         result = await tool.run(kwargs, ctx)
-        return result.model_dump()
+        payload = result.model_dump(mode="json")
+        return json.dumps(payload), payload
 
     return StructuredTool.from_function(
         func=_call_tool,
@@ -68,6 +71,7 @@ def ormai_to_langchain_tool(
         description=schema["description"],
         args_schema=input_schema,
         coroutine=_call_tool,
+        response_format="content_and_artifact",
     )
 
 

@@ -1,10 +1,14 @@
-
 """Tests for the LangChain/LangGraph integration."""
+
+import json
+from datetime import datetime
+from decimal import Decimal
 
 import pytest
 
 pytest.importorskip("langchain_core")
 
+from langchain_core.messages import ToolMessage
 from pydantic import BaseModel, ValidationError
 
 from ormai.core.context import RunContext
@@ -98,10 +102,51 @@ async def test_langchain_tool_invocation():
     toolkit = create_ormai_toolkit(registry)
     tools = toolkit.get_tools()
 
-    result = await tools[0].ainvoke({"query": "hello"})
+    message = await tools[0].ainvoke(
+        {"name": "sample", "args": {"query": "hello"}, "id": "call-1", "type": "tool_call"}
+    )
 
-    assert result["success"] is True
-    assert result["data"] == {
-        "success": True,
-        "message": "Tool executed",
-    }
+    assert isinstance(message, ToolMessage)
+    assert message.artifact["success"] is True
+    assert message.artifact["data"] == {"success": True, "message": "Tool executed"}
+    assert json.loads(message.content) == message.artifact
+
+
+class RichInput(BaseModel):
+    query: str
+
+
+class RichTool(Tool):
+    name = "rich"
+    description = "Returns datetimes and decimals"
+    input_schema = RichInput
+
+    async def execute(
+        self,
+        _input: RichInput,
+        _ctx: RunContext,
+    ) -> dict:
+        return {
+            "created": datetime(2026, 1, 2, 3, 4, 5),
+            "price": Decimal("12.50"),
+        }
+
+
+@pytest.mark.asyncio
+async def test_langchain_tool_content_is_json():
+    """The model must see JSON text, not a Python repr, and keep the structured artifact."""
+    registry = ToolRegistry()
+    registry.register(RichTool())
+
+    toolkit = create_ormai_toolkit(registry)
+    tools = toolkit.get_tools()
+
+    message = await tools[0].ainvoke(
+        {"name": "rich", "args": {"query": "hello"}, "id": "call-2", "type": "tool_call"}
+    )
+
+    assert isinstance(message, ToolMessage)
+    parsed = json.loads(message.content)
+    assert parsed["data"]["created"] == "2026-01-02T03:04:05"
+    assert parsed["data"]["price"] == "12.50"
+    assert message.artifact == parsed  # JSON-safe artifact for downstream nodes
