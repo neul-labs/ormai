@@ -318,6 +318,64 @@ class TestMcpServer:
         assert result is not None
 
     @pytest.mark.asyncio
+    async def test_call_tool_with_auth_function_and_no_context(self, tool_registry):
+        """Test auth function configured but no request context passed."""
+        server = McpServerFactory(
+            toolset=tool_registry,
+            auth=lambda _ctx: Principal(tenant_id="t", user_id="u"),
+            enforce_auth=False,
+        ).build()
+        with pytest.raises(AuthenticationError, match="no request context"):
+            await server.call_tool(
+                name="query",
+                arguments={"model": "User"},
+                context=None,
+            )
+
+    @pytest.mark.asyncio
+    async def test_call_tool_with_auth_function_and_context_calls_auth(self, tool_registry, context):
+        """Test auth function is called when context is provided."""
+        calls = []
+
+        def auth_function(ctx):
+            calls.append(ctx)
+            return Principal(tenant_id="t", user_id="u")
+
+        server = McpServerFactory(
+            toolset=tool_registry,
+            auth=auth_function,
+            enforce_auth=False,
+        ).build()
+        result = await server.call_tool(
+            name="query",
+            arguments={"model": "User"},
+            context=context,
+        )
+        assert calls == [context]
+        assert result is not None
+
+    @pytest.mark.asyncio
+    async def test_call_tool_without_auth_function_keeps_existing_error(self, tool_registry):
+        """Test no auth function with enforce_auth raises the existing error."""
+        server = McpServerFactory(toolset=tool_registry, enforce_auth=True).build()
+        with pytest.raises(AuthenticationError, match="no auth function provided"):
+            await server.call_tool(
+                name="query",
+                arguments={"model": "User"},
+                context=None,
+            )
+
+    @pytest.mark.asyncio
+    async def test_call_tool_without_auth_function_uses_dev_principal(self, mcp_server):
+        """Test no auth function with enforce_auth disabled uses the development principal."""
+        result = await mcp_server.call_tool(
+            name="describe_schema",
+            arguments={},
+            context=None,
+        )
+        assert result is not None
+
+    @pytest.mark.asyncio
     async def test_call_nonexistent_tool(self, mcp_server, context):
         """Test calling a tool that doesn't exist."""
         result = await mcp_server.call_tool(
