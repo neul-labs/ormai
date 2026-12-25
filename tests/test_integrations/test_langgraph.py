@@ -3,65 +3,41 @@
 import json
 from datetime import datetime
 from decimal import Decimal
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
 pytest.importorskip("langchain_core")
 
 from langchain_core.messages import ToolMessage
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from ormai.core.context import RunContext
-from ormai.integrations.langgraph import (
-    _json_type_to_python,
-    _schema_to_pydantic,
-    create_ormai_toolkit,
-)
+from ormai.core.dsl import QueryResult
+from ormai.core.types import FieldMetadata, ModelMetadata, SchemaMetadata
+from ormai.integrations.langgraph import create_ormai_toolkit, ormai_to_langchain_tool
+from ormai.policy.models import ModelPolicy, Policy
 from ormai.tools.base import Tool
+from ormai.tools.generic import QueryTool
 from ormai.tools.registry import ToolRegistry
 
 
-@pytest.mark.parametrize(
-    ("json_type", "expected"),
-    [
-        ("string", str),
-        ("integer", int),
-        ("number", float),
-        ("boolean", bool),
-        ("array", list),
-        ("object", dict),
-        ("unknown", str),
-    ],
-)
-def test_json_type_to_python(json_type, expected):
-    assert _json_type_to_python(json_type) is expected
-
-
-def test_schema_to_pydantic_required_and_optional_fields():
-    schema = {
-        "type": "object",
-        "properties": {
-            "name": {
-                "type": "string",
-                "description": "The user's name",
-            },
-            "limit": {
-                "type": "integer",
-                "description": "Maximum number of results",
-            },
-        },
-        "required": ["name"],
-    }
-
-    model = _schema_to_pydantic(schema)
-
-    instance = model(name="Daniel")
-
-    assert instance.name == "Daniel"
-    assert instance.limit is None
-
-    with pytest.raises(ValidationError):
-        model()
+def make_query_tool():
+    schema = SchemaMetadata(
+        models={
+            "Order": ModelMetadata(
+                name="Order",
+                table_name="orders",
+                primary_key="id",
+                fields={"id": FieldMetadata(name="id", field_type="integer", nullable=False)},
+            )
+        }
+    )
+    policy = Policy(models={"Order": ModelPolicy(allowed=True)})
+    adapter = MagicMock()
+    adapter.compile_query.return_value = object()
+    adapter.execute_query = AsyncMock(return_value=QueryResult(data=[{"id": 1}]))
+    return QueryTool(adapter=adapter, policy=policy, schema=schema)
 
 
 class SampleInput(BaseModel):
@@ -150,3 +126,32 @@ async def test_langchain_tool_content_is_json():
     assert parsed["data"]["created"] == "2026-01-02T03:04:05"
     assert parsed["data"]["price"] == "12.50"
     assert message.artifact == parsed  # JSON-safe artifact for downstream nodes
+
+
+def test_langchain_tool_uses_tool_input_schema():
+    lc_tool = ormai_to_langchain_tool(make_query_tool())
+
+    where = lc_tool.args_schema.model_json_schema()["properties"]["where"]
+    where_types = [option.get("type") for option in where.get("anyOf", [where])]
+    assert "array" in where_types
+    assert "string" not in where_types
+
+
+@pytest.mark.asyncio
+async def test_langchain_tool_accepts_optional_list_input():
+    lc_tool = ormai_to_langchain_tool(make_query_tool())
+
+    result = await lc_tool.ainvoke(
+        {"model": "Order", "where": [{"field": "id", "op": "eq", "value": 1}]}
+    )
+
+    payload = json.loads(result)
+    assert payload["success"] is True
+    assert payload["data"]["data"] == [{"id": 1}]
+
+
+def test_langchain_tool_sync_invoke_raises_clear_error():
+    lc_tool = ormai_to_langchain_tool(make_query_tool())
+
+    with pytest.raises(NotImplementedError, match="sync invocation"):
+        lc_tool.invoke({"model": "Order"})
