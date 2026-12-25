@@ -1,5 +1,6 @@
 """Tests for JSONL audit store."""
 
+import os
 from datetime import datetime, timezone
 
 import pytest
@@ -166,6 +167,26 @@ class TestJsonlAuditStore:
         results = await store.query()
         assert len(results) == 1
         assert results[0].id == "new"
+
+    @pytest.mark.asyncio
+    async def test_delete_before_failure_keeps_original_file(self, store, monkeypatch):
+        old_time = datetime(2024, 1, 1, tzinfo=timezone.utc)
+        new_time = datetime(2025, 6, 1, tzinfo=timezone.utc)
+        await store.store(make_record(id="old", timestamp=old_time))
+        await store.store(make_record(id="new", timestamp=new_time))
+        original = store.path.read_bytes()
+
+        def fail_replace(src, dst):
+            raise OSError("simulated crash during rewrite")
+
+        monkeypatch.setattr(os, "replace", fail_replace)
+
+        with pytest.raises(OSError):
+            await store.delete_before(datetime(2025, 1, 1, tzinfo=timezone.utc))
+
+        assert store.path.read_bytes() == original
+        assert list(store.path.parent.glob("*.tmp")) == []
+        assert [r.id for r in await store.query()] == ["old", "new"]
 
     @pytest.mark.asyncio
     async def test_delete_before_no_match(self, store, sample_record):
