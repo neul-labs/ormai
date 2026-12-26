@@ -41,7 +41,7 @@ dependencies = [
 
 [project.optional-dependencies]
 sqlalchemy = [
-    "sqlalchemy>=2.0,<3.0",
+    "sqlalchemy>=2.1.10,<3.0",
     "greenlet>=3.0",  # For SQLAlchemy async
 ]
 tortoise = [
@@ -99,7 +99,7 @@ dev = [
     "hypothesis>=6.156.1",  # For property-based testing
     "ruff>=0.15.20",
     "mypy>=2.1.0",
-    "sqlalchemy>=2.0",  # For testing
+    "sqlalchemy>=2.1.10",  # For testing
     "greenlet>=3.0",  # For SQLAlchemy async
     "aiosqlite>=0.22.1",  # For async SQLite testing
     "tortoise-orm>=0.20",  # For Tortoise adapter testing
