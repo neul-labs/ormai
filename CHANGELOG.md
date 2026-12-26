@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Rate limit `retry_after`** — `RateLimiter.check` reports the time left in the exceeded key's own window, from the new `RateLimitBackend.ttl()` (implemented by `InMemoryBackend`; other backends get the full window length), instead of 1 s for the 10 s burst window and wall-clock minute or hour boundaries. Docstrings now say the windows are fixed, not sliding (#157).
+- **LangChain tool inputs** — LangChain now uses the original Pydantic schema, so optional lists such as `where` are described as arrays instead of strings (#166).
 - **LangChain tool output** — The LangGraph/LangChain adapter now returns JSON text as the tool content and keeps the structured result as the `ToolMessage` artifact (`response_format="content_and_artifact"`), instead of letting LangChain stringify the Python dict into a repr the model cannot parse (#170).
 - **Quickstart field policies (security)** — `mount_sqlalchemy`, `mount_sqlmodel`, `mount_tortoise`, `mount_peewee` and `mount_django` now apply deny/mask field patterns. The policy used to be built before the schema was known, so neither the built-in patterns (`*password*`, `*secret*`, `*token*`, ...) nor `deny_fields` / `mask_fields` took effect and those columns were returned (#146).
 - **Optional Django store** — `import ormai.store` (and so every quickstart) no longer fails with `ImproperlyConfigured` when Django is installed but its settings are not configured; the Django audit store is skipped instead (#142).
