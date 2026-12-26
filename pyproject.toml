@@ -93,12 +93,12 @@ packages = ["src/ormai"]
 
 [dependency-groups]
 dev = [
-    "pytest>=9.1.1",
-    "pytest-asyncio>=1.4.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
-    "hypothesis>=6.156.1",  # For property-based testing
-    "ruff>=0.15.20",
-    "mypy>=2.1.0",
+    "hypothesis>=6.177.1",  # For property-based testing
+    "ruff>=0.17.8",
+    "mypy>=2.5.0",
     "sqlalchemy>=2.0",  # For testing
     "greenlet>=3.0",  # For SQLAlchemy async
     "aiosqlite>=0.22.1",  # For async SQLite testing
