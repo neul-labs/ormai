@@ -69,7 +69,8 @@ class ControlPlaneClient:
         self.tags = tags or []
         if control_plane_url:
             logger.warning(
-                "Remote control plane sync is not implemented yet; audit records fall back to the local store"
+                "Remote control plane sync is not implemented yet; "
+                "configure a local audit store to retain audit records."
             )
 
         self._sync_interval = sync_interval_seconds
