@@ -171,6 +171,9 @@ class JsonlAuditStore(AuditStore):
         This rewrites the entire file, keeping only records newer than the cutoff.
         The rewrite is atomic: the original file is replaced only after the new one is fully written.
 
+        Callers must serialize cleanup with ``store()``. The store has no append lock,
+        so a record appended after the read and before ``os.replace`` can be lost.
+
         Args:
             before: Delete records with timestamp before this datetime
 
