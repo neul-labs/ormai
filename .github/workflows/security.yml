@@ -120,7 +120,7 @@ jobs:
           fetch-depth: 0
 
       - name: Run TruffleHog
-        uses: trufflesecurity/trufflehog@c2a9654866e33984fb2535df69f6a59494c3bbee # main
+        uses: trufflesecurity/trufflehog@de08ba546b29b41af0a67d8eb5e2e85f60182a3c # main
         with:
           path: ./
           base: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'HEAD~1' || 'main' }}
