@@ -4,7 +4,10 @@ JSONL file-based audit store.
 A simple file-based implementation for development and testing.
 """
 
+import contextlib
 import json
+import os
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -166,6 +169,10 @@ class JsonlAuditStore(AuditStore):
         Delete records older than the specified timestamp.
 
         This rewrites the entire file, keeping only records newer than the cutoff.
+        The rewrite is atomic: the original file is replaced only after the new one is fully written.
+
+        Callers must serialize cleanup with ``store()``. The store has no append lock,
+        so a record appended after the read and before ``os.replace`` can be lost.
 
         Args:
             before: Delete records with timestamp before this datetime
@@ -193,10 +200,20 @@ class JsonlAuditStore(AuditStore):
                 else:
                     records_to_keep.append(line)
 
-        # Rewrite file with remaining records
+        # Rewrite via a temp file in the same directory, then atomically swap it in,
+        # so a crash or full disk mid-write never truncates the original log.
         if deleted_count > 0:
-            with open(self.path, "w") as f:
-                f.writelines(records_to_keep)
+            fd, tmp_name = tempfile.mkstemp(dir=self.path.parent, prefix=self.path.name, suffix=".tmp")
+            try:
+                with os.fdopen(fd, "w") as f:
+                    f.writelines(records_to_keep)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp_name, self.path)
+            except BaseException:
+                with contextlib.suppress(OSError):
+                    os.unlink(tmp_name)
+                raise
 
         return deleted_count
 
