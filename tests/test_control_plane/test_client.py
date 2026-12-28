@@ -148,6 +148,24 @@ class TestControlPlaneClient:
         records = await store.query(limit=10)
         assert len(records) == 5
 
+    @pytest.mark.asyncio
+    async def test_remote_audit_falls_back_to_local_store(self, tmp_path) -> None:
+        """Audit records reach the local store when remote transport is unavailable."""
+        store = JsonlAuditStore(str(tmp_path / "audit.jsonl"))
+        client = ControlPlaneClient(
+            instance_id="test-instance",
+            instance_name="Test Instance",
+            control_plane_url="http://example.invalid",
+        )
+        client.set_local_audit_store(store)
+
+        record = make_record()
+        await client.record_tool_call(record)
+        await client._flush_audit_buffer()
+
+        stored = await store.get(record.id)
+        assert stored is not None
+
 
 class TestLocalControlPlaneClient:
     """Tests for local-only control plane client."""
