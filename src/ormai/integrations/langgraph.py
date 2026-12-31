@@ -8,8 +8,6 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-from pydantic import BaseModel, Field, create_model
-
 from ormai.core.context import Principal, RunContext
 from ormai.tools.registry import ToolRegistry
 
@@ -43,9 +41,6 @@ def ormai_to_langchain_tool(
 
     schema = tool.get_json_schema()
 
-    # Build Pydantic model for input validation
-    input_schema = _schema_to_pydantic(schema["parameters"])
-
     async def _call_tool(**kwargs: Any) -> tuple[str, dict[str, Any]]:
         """Call the OrmAI tool."""
         # Get context
@@ -66,10 +61,9 @@ def ormai_to_langchain_tool(
         return json.dumps(payload), payload
 
     return StructuredTool.from_function(
-        func=_call_tool,
         name=schema["name"],
         description=schema["description"],
-        args_schema=input_schema,
+        args_schema=tool.input_schema,
         coroutine=_call_tool,
         response_format="content_and_artifact",
     )
@@ -100,38 +94,6 @@ def ormai_toolset_to_langchain(
         tools.append(lc_tool)
 
     return tools
-
-
-def _schema_to_pydantic(schema: dict[str, Any]) -> type[BaseModel]:
-    """Convert a JSON schema to a Pydantic model."""
-
-    properties = schema.get("properties", {})
-    required = set(schema.get("required", []))
-
-    fields = {}
-    for name, prop in properties.items():
-        field_type = _json_type_to_python(prop.get("type", "string"))
-        description = prop.get("description", "")
-
-        if name in required:
-            fields[name] = (field_type, Field(description=description))
-        else:
-            fields[name] = (field_type | None, Field(default=None, description=description))
-
-    return create_model("ToolInput", **fields)
-
-
-def _json_type_to_python(json_type: str) -> type:
-    """Convert JSON schema type to Python type."""
-    type_map = {
-        "string": str,
-        "integer": int,
-        "number": float,
-        "boolean": bool,
-        "array": list,
-        "object": dict,
-    }
-    return type_map.get(json_type, str)
 
 
 class OrmAIToolkit:
