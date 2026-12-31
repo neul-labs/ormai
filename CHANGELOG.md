@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`ormai mcp` command** — Serve an existing database as an MCP server over stdio with no Python code: the schema is reflected with SQLAlchemy automap, tools are read-only unless `--allow-writes`, and the URL can come from `ORMAI_DATABASE_URL`. `ormai-mcp` is a shortcut. `McpServer.to_mcp_server()` takes an optional `context` passed to every tool call (#117).
 
 ### Fixed
+- **LangGraph/LangChain CI tests** — Include the `langgraph` extra in `ormai[all]` and require `langchain-core>=0.3` so LangGraph/LangChain integration tests execute in CI instead of being skipped (#167).
 - **Remote audit fallback** — When `control_plane_url` is set, `ControlPlaneClient` warns that remote sync is unavailable and writes buffered audit records to the local audit store if one is configured (#156).
 - **JSONL audit log rewrite** — `JsonlAuditStore.delete_before` writes the kept records to a temp file in the same directory, fsyncs it, then swaps it in with `os.replace`. A crash or full disk during cleanup no longer truncates the audit log (#155).
 - **Rate limit `retry_after`** — `RateLimiter.check` reports the time left in the exceeded key's own window, from the new `RateLimitBackend.ttl()` (implemented by `InMemoryBackend`; other backends get the full window length), instead of 1 s for the 10 s burst window and wall-clock minute or hour boundaries. Docstrings now say the windows are fixed, not sliding (#157).
