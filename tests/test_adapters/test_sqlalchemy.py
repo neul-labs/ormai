@@ -276,6 +276,41 @@ class TestSQLAlchemySchemaIntrospection:
         order_model = schema.models["TestOrder"]
         assert len(order_model.fields) >= 5  # At least these fields
 
+    def test_schema_table_names(self, adapter):
+        """Table names come from the public Mapper API (regression for #144).
+
+        SQLAlchemy 2.1 removed ``Mapper.mapped_table``; introspection must work
+        on both 2.0 and 2.1.
+        """
+        schema = adapter.schema
+
+        assert schema.models["TestCustomer"].table_name == "test_customers"
+        assert schema.models["TestOrder"].table_name == "test_orders"
+
+    def test_joined_inheritance_table_name(self):
+        """A joined-inheritance subclass reports its own table, not the join."""
+        from ormai.adapters.sqlalchemy.introspection import SQLAlchemyIntrospector
+
+        class InhBase(DeclarativeBase):
+            pass
+
+        class Employee(InhBase):
+            __tablename__ = "employees"
+            id: Mapped[int] = mapped_column(primary_key=True)
+            kind: Mapped[str] = mapped_column(String(50))
+            __mapper_args__ = {"polymorphic_on": "kind", "polymorphic_identity": "employee"}
+
+        class Engineer(Employee):
+            __tablename__ = "engineers"
+            id: Mapped[int] = mapped_column(ForeignKey("employees.id"), primary_key=True)
+            language: Mapped[str] = mapped_column(String(50))
+            __mapper_args__ = {"polymorphic_identity": "engineer"}
+
+        schema = SQLAlchemyIntrospector([Employee, Engineer]).introspect()
+
+        assert schema.models["Employee"].table_name == "employees"
+        assert schema.models["Engineer"].table_name == "engineers"
+
 
 class TestSQLAlchemyQueryCompilation:
     """Tests for query compilation."""

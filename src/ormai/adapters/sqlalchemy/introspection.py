@@ -64,8 +64,10 @@ class SQLAlchemyIntrospector:
         """Introspect a single model."""
         mapper: Any = inspect(model)
 
-        # Get table name
-        table_name = mapper.mapped_table.name
+        # Get table name. ``Mapper.local_table`` is public API on SQLAlchemy
+        # 2.0 and 2.1; the old ``mapped_table`` alias was removed in 2.1. For
+        # joined-table inheritance it is the subclass's own table, not the join.
+        table_name = mapper.local_table.name
 
         # Get fields
         fields: dict[str, FieldMetadata] = {}
