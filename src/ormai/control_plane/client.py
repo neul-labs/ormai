@@ -13,7 +13,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from ormai.control_plane.models import (
     InstanceHealth,
@@ -223,7 +223,7 @@ class ControlPlaneClient:
 
         return InstanceHealth(
             status=InstanceStatus.ONLINE if self._running else InstanceStatus.OFFLINE,
-            last_heartbeat=datetime.now(timezone.utc),
+            last_heartbeat=datetime.now(UTC),
             current_policy_version=self._current_policy_version,
             error_rate=error_rate,
             avg_latency_ms=avg_latency,

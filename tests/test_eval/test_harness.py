@@ -1,7 +1,7 @@
 """Tests for evaluation harness."""
 
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -26,7 +26,7 @@ def sample_context() -> RunContext:
             roles=["admin"],
         ),
         request_id="req-123",
-        now=datetime.now(timezone.utc),
+        now=datetime.now(UTC),
         db=None,
     )
 

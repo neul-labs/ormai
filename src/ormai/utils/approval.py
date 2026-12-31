@@ -8,7 +8,7 @@ approve write operations before execution.
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 from uuid import uuid4
@@ -54,7 +54,7 @@ class ApprovalRequest:
 
     # Status
     status: ApprovalStatus = ApprovalStatus.PENDING
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     decided_at: datetime | None = None
     decided_by: str | None = None
     rejection_reason: str | None = None
@@ -297,7 +297,7 @@ class InMemoryApprovalQueue(ApprovalGate):
             reason=request.reason,
             status=ApprovalStatus.APPROVED,
             created_at=request.created_at,
-            decided_at=datetime.now(timezone.utc),
+            decided_at=datetime.now(UTC),
             decided_by=decided_by,
         )
         return True
@@ -327,7 +327,7 @@ class InMemoryApprovalQueue(ApprovalGate):
             reason=request.reason,
             status=ApprovalStatus.REJECTED,
             created_at=request.created_at,
-            decided_at=datetime.now(timezone.utc),
+            decided_at=datetime.now(UTC),
             decided_by=decided_by,
             rejection_reason=reason,
         )

@@ -4,7 +4,7 @@ version = "0.2.1"
 description = "Give your AI agents database access without the risk — a policy-enforced, auditable ORM runtime."
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [
     { name = "Neul Labs", email = "contact@neullabs.com" }
 ]
@@ -23,7 +23,6 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -41,7 +40,7 @@ dependencies = [
 
 [project.optional-dependencies]
 sqlalchemy = [
-    "sqlalchemy>=2.0,<3.0",
+    "sqlalchemy>=2.1.10,<3.0",
     "greenlet>=3.0",  # For SQLAlchemy async
 ]
 tortoise = [
@@ -67,7 +66,7 @@ benchmark = [
     "rich>=13.0.0",
     "openai>=2.44.0",
     "anthropic>=0.20.0",
-    "httpx>=0.25.0",
+    "httpx>=0.29.0",
 ]
 all = [
     "ormai[sqlalchemy,tortoise,peewee,django,sqlmodel,mcp]",
@@ -93,18 +92,18 @@ packages = ["src/ormai"]
 
 [dependency-groups]
 dev = [
-    "pytest>=9.1.1",
-    "pytest-asyncio>=1.4.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
-    "hypothesis>=6.156.1",  # For property-based testing
-    "ruff>=0.15.20",
-    "mypy>=2.1.0",
-    "sqlalchemy>=2.0",  # For testing
+    "hypothesis>=6.179.0",  # For property-based testing
+    "ruff>=0.17.8",
+    "mypy>=2.5.0",
+    "sqlalchemy>=2.1.10",  # For testing
     "greenlet>=3.0",  # For SQLAlchemy async
     "aiosqlite>=0.22.1",  # For async SQLite testing
     "tortoise-orm>=0.20",  # For Tortoise adapter testing
     "peewee>=4.5.4",  # For Peewee adapter testing
-    "httpx>=0.27",  # For testing HTTP clients
+    "httpx>=0.29.0",  # For testing HTTP clients
     "fastapi>=0.139.0",  # For example app
     "uvicorn>=0.32",  # For example app
     "gdown>=7.0.1",
@@ -117,7 +116,7 @@ asyncio_default_fixture_loop_scope = "function"
 addopts = "-v --tb=short"
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 strict = true
 warn_return_any = true
 warn_unused_configs = true
@@ -125,7 +124,7 @@ ignore_missing_imports = true
 exclude = ["tests", "examples"]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py311"
 line-length = 100
 src = ["src", "tests"]
 
@@ -144,6 +143,7 @@ select = [
 ignore = [
     "E501",   # line too long (handled by formatter)
     "B008",   # do not perform function calls in argument defaults
+    "UP042",  # (str, Enum) kept: StrEnum changes str() output
 ]
 
 [tool.ruff.lint.per-file-ignores]

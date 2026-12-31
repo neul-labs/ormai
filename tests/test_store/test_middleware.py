@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -68,7 +68,7 @@ def ctx() -> RunContext:
         ),
         request_id="req-123",
         trace_id="trace-456",
-        now=datetime.now(timezone.utc),
+        now=datetime.now(UTC),
         db=None,
     )
 

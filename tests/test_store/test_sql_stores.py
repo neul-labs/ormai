@@ -1,6 +1,6 @@
 """Tests for SQL-based audit stores."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from peewee import SqliteDatabase
@@ -35,7 +35,7 @@ def sample_record():
         principal_id="user-1",
         tenant_id="tenant-1",
         request_id="req-456",
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         inputs={"model": "Customer", "take": 10},
         outputs={"data": [{"id": 1, "name": "Alice"}]},
         policy_decisions=["tenant_scope_applied"],
@@ -77,7 +77,7 @@ class TestPeeweeAuditStore:
             tool_name="db.query",
             principal_id="user-1",
             tenant_id="tenant-1",
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
             inputs={"model": "Customer"},
             error=ErrorInfo(
                 type="PolicyError",
@@ -103,7 +103,7 @@ class TestPeeweeAuditStore:
             tool_name="db.update",
             principal_id="user-1",
             tenant_id="tenant-1",
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
             inputs={"model": "Customer", "id": 1, "data": {"name": "Bob"}},
             before_snapshot={"id": 1, "name": "Alice"},
             after_snapshot={"id": 1, "name": "Bob"},
@@ -122,7 +122,7 @@ class TestPeeweeAuditStore:
     @pytest.mark.asyncio
     async def test_query_by_tenant(self, peewee_store):
         """Test querying by tenant."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         # Create records for different tenants
         for i in range(3):
@@ -154,7 +154,7 @@ class TestPeeweeAuditStore:
     @pytest.mark.asyncio
     async def test_query_by_principal(self, peewee_store):
         """Test querying by principal."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         await peewee_store.store(AuditRecord(
             id="u1-1",
@@ -181,7 +181,7 @@ class TestPeeweeAuditStore:
     @pytest.mark.asyncio
     async def test_query_by_tool(self, peewee_store):
         """Test querying by tool name."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         await peewee_store.store(AuditRecord(
             id="query-1",
@@ -208,7 +208,7 @@ class TestPeeweeAuditStore:
     @pytest.mark.asyncio
     async def test_query_by_time_range(self, peewee_store):
         """Test querying by time range."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         yesterday = now - timedelta(days=1)
         tomorrow = now + timedelta(days=1)
 
@@ -241,7 +241,7 @@ class TestPeeweeAuditStore:
     @pytest.mark.asyncio
     async def test_query_with_limit_offset(self, peewee_store):
         """Test query pagination."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         for i in range(10):
             await peewee_store.store(AuditRecord(
@@ -263,7 +263,7 @@ class TestPeeweeAuditStore:
 
     def test_count_sync(self, peewee_store):
         """Test synchronous count."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         for i in range(5):
             peewee_store._store_sync(AuditRecord(
@@ -280,7 +280,7 @@ class TestPeeweeAuditStore:
 
     def test_delete_before_sync(self, peewee_store):
         """Test synchronous delete before date."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         old = now - timedelta(days=30)
 
         # Create old and new records

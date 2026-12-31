@@ -65,7 +65,7 @@ class SQLAlchemyIntrospector:
         mapper: Any = inspect(model)
 
         # Get table name
-        table_name = mapper.mapped_table.name
+        table_name = mapper.persist_selectable.name
 
         # Get fields
         fields: dict[str, FieldMetadata] = {}

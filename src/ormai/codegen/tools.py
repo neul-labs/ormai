@@ -4,7 +4,7 @@ Domain tool code generator.
 Generates typed domain tool source files from ORM metadata and policies.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from ormai.codegen.generator import CodeGenerator, GeneratedFile, GenerationResult
 from ormai.core.types import ModelMetadata, SchemaMetadata
@@ -76,7 +76,7 @@ class DomainToolGenerator(CodeGenerator):
             '"""',
             "Auto-generated domain tools.",
             "",
-            f"Generated at: {datetime.now(timezone.utc).isoformat()}",
+            f"Generated at: {datetime.now(UTC).isoformat()}",
             "Do not edit manually - regenerate from schema/policy changes.",
             '"""',
             "",

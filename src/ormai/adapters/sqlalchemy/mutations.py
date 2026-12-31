@@ -5,6 +5,7 @@ This module contains the mutation compilation and execution logic
 (create, update, delete, bulk_update).
 """
 
+from datetime import UTC
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -361,7 +362,7 @@ class MutationExecutor:
         compiled: CompiledQuery,
     ) -> DeleteResult:
         """Execute delete synchronously."""
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         from sqlalchemy import delete, update
 
@@ -377,7 +378,7 @@ class MutationExecutor:
             stmt = (
                 update(model_class)
                 .where(pk_attr == pk_value)
-                .values(**{soft_delete_field: datetime.now(timezone.utc)})
+                .values(**{soft_delete_field: datetime.now(UTC)})
             )
         else:
             stmt = delete(model_class).where(pk_attr == pk_value)
@@ -399,7 +400,7 @@ class MutationExecutor:
         compiled: CompiledQuery,
     ) -> DeleteResult:
         """Execute delete asynchronously."""
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         from sqlalchemy import delete, update
 
@@ -415,7 +416,7 @@ class MutationExecutor:
             stmt = (
                 update(model_class)
                 .where(pk_attr == pk_value)
-                .values(**{soft_delete_field: datetime.now(timezone.utc)})
+                .values(**{soft_delete_field: datetime.now(UTC)})
             )
         else:
             stmt = delete(model_class).where(pk_attr == pk_value)

@@ -11,7 +11,7 @@ import asyncio
 import contextlib
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -131,7 +131,7 @@ class RetentionManager:
         import time
 
         start_time = time.perf_counter()
-        cutoff = datetime.now(timezone.utc) - self.policy.max_age
+        cutoff = datetime.now(UTC) - self.policy.max_age
 
         result = RetentionResult(cutoff_time=cutoff)
 
@@ -239,7 +239,7 @@ class RetentionManager:
                     timeout=self.policy.run_interval.total_seconds(),
                 )
                 break  # Stop event was set
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass  # Continue to next run
 
     @property
