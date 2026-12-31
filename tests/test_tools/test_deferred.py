@@ -1,6 +1,6 @@
 """Tests for deferred tool execution."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -20,7 +20,7 @@ def ctx() -> RunContext:
             roles=["admin"],
         ),
         request_id="req-123",
-        now=datetime.now(timezone.utc),
+        now=datetime.now(UTC),
         db=None,
     )
 

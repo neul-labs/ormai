@@ -2,7 +2,7 @@
 name = "ormai-fastapi-example"
 version = "0.1.0"
 description = "FastAPI + SQLAlchemy example for OrmAI"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "ormai[sqlalchemy]",
     "fastapi>=0.115",

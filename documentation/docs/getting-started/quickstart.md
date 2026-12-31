@@ -5,7 +5,7 @@ Get OrmAI running with your existing database in under 5 minutes.
 ## Prerequisites
 
 - An existing SQLAlchemy, Tortoise, or Peewee project
-- Python 3.10+
+- Python 3.11+
 - OrmAI installed (`pip install ormai[sqlalchemy]`)
 
 ## Step 1: Define Your Models

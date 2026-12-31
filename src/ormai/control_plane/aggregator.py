@@ -8,7 +8,7 @@ Provides cross-instance querying, statistics, and analytics.
 import asyncio
 import statistics
 from abc import ABC, abstractmethod
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from ormai.control_plane.models import (
     AuditQuery,
@@ -128,7 +128,7 @@ class InMemoryAuditAggregator(AuditAggregator):
             self._records = self._records[-self._max_records :]
 
         # Remove expired records
-        cutoff = datetime.now(timezone.utc) - timedelta(hours=self._retention_hours)
+        cutoff = datetime.now(UTC) - timedelta(hours=self._retention_hours)
         self._records = [(iid, r) for iid, r in self._records if r.timestamp > cutoff]
 
     async def query(self, query: AuditQuery) -> AuditQueryResult:
@@ -198,9 +198,9 @@ class InMemoryAuditAggregator(AuditAggregator):
         instance_id: str | None = None,
     ) -> AuditStats:
         if start_time is None:
-            start_time = datetime.now(timezone.utc) - timedelta(hours=1)
+            start_time = datetime.now(UTC) - timedelta(hours=1)
         if end_time is None:
-            end_time = datetime.now(timezone.utc)
+            end_time = datetime.now(UTC)
 
         # Filter records in time range
         records = []
@@ -359,7 +359,7 @@ class FederatedAuditAggregator(AuditAggregator):
                     timeout=self._timeout,
                 )
                 return instance_id, records, None
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 return instance_id, [], "timeout"
             except Exception as e:
                 return instance_id, [], str(e)
@@ -413,9 +413,9 @@ class FederatedAuditAggregator(AuditAggregator):
         instance_id: str | None = None,
     ) -> AuditStats:
         if start_time is None:
-            start_time = datetime.now(timezone.utc) - timedelta(hours=1)
+            start_time = datetime.now(UTC) - timedelta(hours=1)
         if end_time is None:
-            end_time = datetime.now(timezone.utc)
+            end_time = datetime.now(UTC)
 
         # Query all records in time range
         query_result = await self.query(

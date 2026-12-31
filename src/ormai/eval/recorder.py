@@ -4,7 +4,7 @@ Tool call recorder for capturing and storing execution traces.
 
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -39,7 +39,7 @@ class RecordedCall:
     error: dict[str, Any] | None = None
 
     # Timing
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
     duration_ms: float = 0.0
 
     # Policy decisions
@@ -75,7 +75,7 @@ class RecordedCall:
             error=data.get("error"),
             timestamp=datetime.fromisoformat(data["timestamp"])
             if "timestamp" in data
-            else datetime.now(timezone.utc),
+            else datetime.now(UTC),
             duration_ms=data.get("duration_ms", 0.0),
             policy_decisions=data.get("policy_decisions", []),
         )

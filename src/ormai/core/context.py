@@ -3,7 +3,7 @@ Execution context for OrmAI tool calls.
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
@@ -57,7 +57,7 @@ class RunContext:
     db: "SqlAlchemySession | Any"  # Database session (SQLAlchemy Session, Tortoise connection, etc.)
     request_id: str = field(default_factory=lambda: str(uuid4()))
     trace_id: str | None = None
-    now: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    now: datetime = field(default_factory=lambda: datetime.now(UTC))
     metadata: dict[str, Any] = field(default_factory=dict)
 
     @classmethod

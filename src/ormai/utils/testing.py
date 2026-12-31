@@ -5,7 +5,7 @@ Provides fixtures, assertions, and helpers for testing OrmAI integrations.
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -115,7 +115,7 @@ class MultiTenantFixture:
                 roles=tuple(roles),
             ),
             request_id=str(uuid4()),
-            now=datetime.now(timezone.utc),
+            now=datetime.now(UTC),
             db=db,
         )
 
@@ -336,7 +336,7 @@ def make_context(
             roles=tuple(roles or ["user"]),
         ),
         request_id=str(uuid4()),
-        now=datetime.now(timezone.utc),
+        now=datetime.now(UTC),
         db=db,
     )
 

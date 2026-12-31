@@ -1,6 +1,6 @@
 """Tests for retention policy and manager."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -51,7 +51,7 @@ class TestRetentionPolicy:
 
 class TestRetentionResult:
     def test_success_with_no_error(self):
-        result = RetentionResult(records_deleted=5, cutoff_time=datetime.now(timezone.utc))
+        result = RetentionResult(records_deleted=5, cutoff_time=datetime.now(UTC))
         assert result.success is True
 
     def test_failure_with_error(self):
@@ -112,7 +112,7 @@ class TestRetentionManager:
     @pytest.mark.asyncio
     async def test_run_cleanup_with_archive(self, tmp_path, mock_store):
         archive_record = AsyncMock()
-        archive_record.timestamp = datetime.now(timezone.utc)
+        archive_record.timestamp = datetime.now(UTC)
         archive_record.model_dump = MagicMock(return_value={"id": "test", "timestamp": "2024-01-01T00:00:00Z"})
         mock_store.query = AsyncMock(return_value=[archive_record])
 

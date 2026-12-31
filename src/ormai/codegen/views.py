@@ -4,7 +4,7 @@ View model code generator.
 Generates Pydantic view model source files from ORM metadata and policies.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from ormai.codegen.generator import CodeGenerator, GeneratedFile, GenerationResult
 from ormai.core.types import FieldMetadata, FieldType, ModelMetadata, SchemaMetadata
@@ -92,7 +92,7 @@ class ViewCodeGenerator(CodeGenerator):
             '"""',
             "Auto-generated view models.",
             "",
-            f"Generated at: {datetime.now(timezone.utc).isoformat()}",
+            f"Generated at: {datetime.now(UTC).isoformat()}",
             "Do not edit manually - regenerate from schema/policy changes.",
             '"""',
             "",

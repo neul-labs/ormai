@@ -6,7 +6,7 @@ Thank you for your interest in contributing to Ormai! This document provides gui
 
 ### Prerequisites
 
-- Python 3.10+
+- Python 3.11+
 - Node.js 18+
 - [uv](https://github.com/astral-sh/uv) package manager
 
