@@ -1,7 +1,7 @@
 """Tests for JSONL audit store."""
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -15,7 +15,7 @@ def make_record(**kwargs):
         "tenant_id": "tenant-1",
         "principal_id": "user-1",
         "tool_name": "query",
-        "timestamp": datetime.now(timezone.utc),
+        "timestamp": datetime.now(UTC),
     }
     defaults.update(kwargs)
     return AuditRecord(**defaults)
@@ -153,15 +153,15 @@ class TestJsonlAuditStore:
 
     @pytest.mark.asyncio
     async def test_delete_before(self, store):
-        old_time = datetime(2024, 1, 1, tzinfo=timezone.utc)
-        new_time = datetime(2025, 6, 1, tzinfo=timezone.utc)
+        old_time = datetime(2024, 1, 1, tzinfo=UTC)
+        new_time = datetime(2025, 6, 1, tzinfo=UTC)
 
         old_record = make_record(id="old", timestamp=old_time)
         new_record = make_record(id="new", timestamp=new_time)
         await store.store(old_record)
         await store.store(new_record)
 
-        deleted = await store.delete_before(datetime(2025, 1, 1, tzinfo=timezone.utc))
+        deleted = await store.delete_before(datetime(2025, 1, 1, tzinfo=UTC))
         assert deleted == 1
 
         results = await store.query()
@@ -170,8 +170,8 @@ class TestJsonlAuditStore:
 
     @pytest.mark.asyncio
     async def test_delete_before_failure_keeps_original_file(self, store, monkeypatch):
-        old_time = datetime(2024, 1, 1, tzinfo=timezone.utc)
-        new_time = datetime(2025, 6, 1, tzinfo=timezone.utc)
+        old_time = datetime(2024, 1, 1, tzinfo=UTC)
+        new_time = datetime(2025, 6, 1, tzinfo=UTC)
         await store.store(make_record(id="old", timestamp=old_time))
         await store.store(make_record(id="new", timestamp=new_time))
         original = store.path.read_bytes()
@@ -182,7 +182,7 @@ class TestJsonlAuditStore:
         monkeypatch.setattr(os, "replace", fail_replace)
 
         with pytest.raises(OSError):
-            await store.delete_before(datetime(2025, 1, 1, tzinfo=timezone.utc))
+            await store.delete_before(datetime(2025, 1, 1, tzinfo=UTC))
 
         assert store.path.read_bytes() == original
         assert list(store.path.parent.glob("*.tmp")) == []
@@ -191,13 +191,13 @@ class TestJsonlAuditStore:
     @pytest.mark.asyncio
     async def test_delete_before_no_match(self, store, sample_record):
         await store.store(sample_record)
-        deleted = await store.delete_before(datetime(2020, 1, 1, tzinfo=timezone.utc))
+        deleted = await store.delete_before(datetime(2020, 1, 1, tzinfo=UTC))
         assert deleted == 0
 
     @pytest.mark.asyncio
     async def test_delete_before_missing_file(self, tmp_path):
         store = JsonlAuditStore(tmp_path / "nonexistent.jsonl")
-        deleted = await store.delete_before(datetime.now(timezone.utc))
+        deleted = await store.delete_before(datetime.now(UTC))
         assert deleted == 0
 
     def test_clear(self, store, sample_record):
@@ -216,7 +216,7 @@ class TestJsonlAuditStore:
     async def test_serialization_roundtrip(self, store):
         record = make_record(
             id="roundtrip-test",
-            timestamp=datetime(2024, 6, 15, 12, 30, 45, tzinfo=timezone.utc),
+            timestamp=datetime(2024, 6, 15, 12, 30, 45, tzinfo=UTC),
             policy_decisions=["allowed"],
         )
         await store.store(record)

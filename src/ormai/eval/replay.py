@@ -4,7 +4,7 @@ Replay engine for re-executing recorded tool calls.
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from ormai.core.context import Principal, RunContext
@@ -161,7 +161,7 @@ class ReplayEngine:
                 roles=call.roles,
             ),
             request_id=f"replay-{call.id}",
-            now=datetime.now(timezone.utc),
+            now=datetime.now(UTC),
             db=None,  # Replay doesn't have real DB
         )
 

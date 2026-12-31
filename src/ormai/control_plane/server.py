@@ -9,7 +9,7 @@ Provides the management API and backend for:
 
 import hashlib
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from ormai.control_plane.aggregator import AuditAggregator, InMemoryAuditAggregator
@@ -170,7 +170,7 @@ class ControlPlaneServer:
             name=name,
             endpoint=endpoint,
             tags=tags or [],
-            registered_at=datetime.now(timezone.utc),
+            registered_at=datetime.now(UTC),
             metadata=metadata or {},
             api_key_hash=api_key_hash,
         )
@@ -214,7 +214,7 @@ class ControlPlaneServer:
         instances = list(self._instances.values())
 
         # Update status based on heartbeat
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         for inst in instances:
             if inst.health.last_heartbeat:
                 elapsed = (now - inst.health.last_heartbeat).total_seconds()
@@ -362,7 +362,7 @@ class ControlPlaneServer:
             policy_version=policy_version,
             target_instances=[i.id for i in targets],
             target_tags=target_tags or [],
-            deployed_at=datetime.now(timezone.utc),
+            deployed_at=datetime.now(UTC),
             deployed_by=deployed_by,
             instance_status={i.id: "pending" for i in targets},
             success=False,
@@ -411,7 +411,7 @@ class ControlPlaneServer:
         """
         Get a summary for dashboard display.
         """
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         hour_ago = now - timedelta(hours=1)
 
         # Get instance stats

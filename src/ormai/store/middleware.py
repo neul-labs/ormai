@@ -4,7 +4,7 @@ Audit middleware for automatic tool call logging.
 
 import time
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, TypeVar
 from uuid import uuid4
 
@@ -98,7 +98,7 @@ class AuditMiddleware:
                 tenant_id=ctx.principal.tenant_id,
                 request_id=ctx.request_id,
                 trace_id=ctx.trace_id,
-                timestamp=datetime.now(timezone.utc),
+                timestamp=datetime.now(UTC),
                 duration_ms=duration_ms,
                 inputs=self._sanitize(inputs) if self.sanitize_inputs else inputs,
                 row_count=row_count,
@@ -163,7 +163,7 @@ class AuditMiddleware:
                 tenant_id=ctx.principal.tenant_id,
                 request_id=ctx.request_id,
                 trace_id=ctx.trace_id,
-                timestamp=datetime.now(timezone.utc),
+                timestamp=datetime.now(UTC),
                 duration_ms=duration_ms,
                 inputs=self._sanitize(inputs) if self.sanitize_inputs else inputs,
                 row_count=row_count,
@@ -242,7 +242,7 @@ class AuditMiddleware:
                 tenant_id=ctx.principal.tenant_id,
                 request_id=ctx.request_id,
                 trace_id=ctx.trace_id,
-                timestamp=datetime.now(timezone.utc),
+                timestamp=datetime.now(UTC),
                 duration_ms=duration_ms,
                 inputs=self._sanitize(inputs) if self.sanitize_inputs else inputs,
                 affected_rows=affected_rows,
@@ -322,7 +322,7 @@ class AuditMiddleware:
                 tenant_id=ctx.principal.tenant_id,
                 request_id=ctx.request_id,
                 trace_id=ctx.trace_id,
-                timestamp=datetime.now(timezone.utc),
+                timestamp=datetime.now(UTC),
                 duration_ms=duration_ms,
                 inputs=self._sanitize(inputs) if self.sanitize_inputs else inputs,
                 affected_rows=affected_rows,

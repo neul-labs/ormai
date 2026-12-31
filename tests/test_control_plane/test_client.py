@@ -1,6 +1,6 @@
 """Tests for Control Plane Client."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -29,7 +29,7 @@ def make_record(
         tenant_id=tenant_id,
         principal_id=principal_id,
         request_id=str(uuid4()),
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         duration_ms=duration_ms,
         inputs={},
         error=error,

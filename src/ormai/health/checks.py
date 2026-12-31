@@ -153,7 +153,7 @@ class HealthChecker:
         async def run_check(name: str, check: HealthCheckFn) -> ComponentHealth:
             try:
                 return await asyncio.wait_for(check(), timeout=timeout)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 return ComponentHealth(
                     name=name,
                     status=HealthStatus.UNHEALTHY,

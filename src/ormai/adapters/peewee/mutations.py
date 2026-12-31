@@ -7,7 +7,7 @@ This module contains the mutation compilation and execution logic
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from ormai.adapters.base import CompiledQuery
@@ -265,7 +265,7 @@ class MutationExecutor:
 
             if soft_delete_field and not hard:
                 # Soft delete: set deleted_at timestamp
-                query = model_class.update(**{soft_delete_field: datetime.now(timezone.utc)}).where(
+                query = model_class.update(**{soft_delete_field: datetime.now(UTC)}).where(
                     pk_column == pk_value
                 )
 
