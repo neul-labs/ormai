@@ -65,7 +65,7 @@ langgraph = [
 benchmark = [
     "datasets>=5.0.0",
     "rich>=13.0.0",
-    "openai>=2.44.0",
+    "openai>=3.76.1",
     "anthropic>=0.20.0",
     "httpx>=0.29.0",
 ]
